@@ -75,7 +75,6 @@ function RootComponent() {
   return (
     <>
       <AppShell />
-      <Outlet />
       <Toaster />
     </>
   );
