@@ -1,26 +1,114 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { TrendingUp, Users } from "lucide-react";
+import { useAppStore } from "@/store/useAppStore";
+import { ComposePost } from "@/components/ComposePost";
+import { PostCard } from "@/components/PostCard";
 
 export const Route = createFileRoute("/")({
-  component: Index,
+  component: HomePage,
+  head: () => ({ meta: [{ title: "Home — Hearth" }] }),
 });
 
-// IMPORTANT: Replace this placeholder. For sites with multiple pages (About, Services, Contact, etc.),
-// create separate route files (about.tsx, services.tsx, contact.tsx) — don't put all pages in this file.
-function PlaceholderIndex() {
+function HomePage() {
+  const isAuthed = useAppStore((s) => s.isAuthed);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!isAuthed) navigate({ to: "/login" });
+  }, [isAuthed, navigate]);
+
+  const currentUserId = useAppStore((s) => s.currentUserId);
+  const myCommunityIds = useAppStore((s) =>
+    s.communities.filter((c) => c.memberIds.includes(s.currentUserId)).map((c) => c.id)
+  );
+  const posts = useAppStore((s) =>
+    [...s.posts]
+      .filter((p) => myCommunityIds.includes(p.communityId))
+      .sort((a, b) => b.createdAt - a.createdAt)
+  );
+  const trending = useAppStore((s) =>
+    [...s.communities]
+      .sort((a, b) => b.memberIds.length - a.memberIds.length)
+      .slice(0, 4)
+  );
+  const suggestedUsers = useAppStore((s) =>
+    s.users.filter((u) => u.id !== currentUserId).slice(0, 3)
+  );
+
+  if (!isAuthed) return null;
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[1fr_320px] lg:px-8 lg:py-8">
+      <div className="space-y-5">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight">Your feed</h1>
+          <p className="text-sm text-muted-foreground">Latest from your communities.</p>
+        </div>
+        <ComposePost />
+        {posts.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center shadow-soft">
+            <p className="text-muted-foreground">
+              Your feed is quiet. Join more communities to see posts.
+            </p>
+            <Link
+              to="/explore"
+              className="mt-3 inline-block text-sm font-medium text-primary hover:underline"
+            >
+              Explore communities →
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {posts.map((p) => (
+              <PostCard key={p.id} post={p} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <aside className="space-y-5 lg:sticky lg:top-6 lg:h-fit">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-soft">
+          <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
+            <TrendingUp className="h-4 w-4 text-primary" /> Trending communities
+          </div>
+          <div className="space-y-3">
+            {trending.map((c) => (
+              <Link
+                key={c.id}
+                to="/communities/$slug"
+                params={{ slug: c.slug }}
+                className="flex items-center gap-3 rounded-xl p-2 -mx-2 hover:bg-muted"
+              >
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-lg">
+                  {c.icon}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-semibold">{c.name}</div>
+                  <div className="text-xs text-muted-foreground">{c.memberIds.length} members</div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-soft">
+          <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
+            <Users className="h-4 w-4 text-primary" /> People to follow
+          </div>
+          <div className="space-y-3">
+            {suggestedUsers.map((u) => (
+              <div key={u.id} className="flex items-center gap-3">
+                <img src={u.avatar} alt="" className="h-9 w-9 rounded-full bg-muted" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-semibold">{u.name}</div>
+                  <div className="truncate text-xs text-muted-foreground">@{u.username}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </aside>
     </div>
   );
-}
-
-function Index() {
-  return <PlaceholderIndex />;
 }
