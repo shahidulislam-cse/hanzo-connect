@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Image as ImageIcon, Send, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { Image as ImageIcon, Video, Send, X, Smile } from "lucide-react";
+import { toast } from "sonner";
 import { useAppStore, useCurrentUser } from "@/store/useAppStore";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
+
+const EMOJIS = ["😀", "🔥", "🎉", "❤️", "👏", "🚀", "✨", "💡", "😎", "🙌"];
 
 export function ComposePost({ defaultCommunityId }: { defaultCommunityId?: string }) {
   const user = useCurrentUser();
@@ -22,15 +24,46 @@ export function ComposePost({ defaultCommunityId }: { defaultCommunityId?: strin
 
   const [content, setContent] = useState("");
   const [communityId, setCommunityId] = useState(defaultCommunityId || communities[0]?.id || "");
-  const [imageUrl, setImageUrl] = useState("");
-  const [showImage, setShowImage] = useState(false);
+  const [image, setImage] = useState("");
+  const [video, setVideo] = useState("");
+  const [showEmoji, setShowEmoji] = useState(false);
+
+  const imageInput = useRef<HTMLInputElement>(null);
+  const videoInput = useRef<HTMLInputElement>(null);
+
+  const handleFile = (file: File | undefined, kind: "image" | "video") => {
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      toast.error("File too large (max 25MB)");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const url = reader.result as string;
+      if (kind === "image") {
+        setImage(url);
+        setVideo("");
+      } else {
+        setVideo(url);
+        setImage("");
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const submit = () => {
     if (!content.trim() || !communityId) return;
-    createPost({ communityId, content: content.trim(), image: imageUrl || undefined });
+    createPost({
+      communityId,
+      content: content.trim(),
+      image: image || undefined,
+      video: video || undefined,
+    });
     setContent("");
-    setImageUrl("");
-    setShowImage(false);
+    setImage("");
+    setVideo("");
+    setShowEmoji(false);
+    toast.success("Post shared");
   };
 
   if (communities.length === 0) {
@@ -42,9 +75,9 @@ export function ComposePost({ defaultCommunityId }: { defaultCommunityId?: strin
   }
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 shadow-soft">
+    <div className="rounded-2xl border border-border bg-card p-4 shadow-card">
       <div className="flex gap-3">
-        <Avatar className="h-10 w-10">
+        <Avatar className="h-10 w-10 ring-2 ring-primary/20">
           <AvatarImage src={user.avatar} />
           <AvatarFallback>{user.name[0]}</AvatarFallback>
         </Avatar>
@@ -52,43 +85,72 @@ export function ComposePost({ defaultCommunityId }: { defaultCommunityId?: strin
           <Textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="Share something with your community..."
+            placeholder={`What's on your mind, ${user.name.split(" ")[0]}?`}
             rows={3}
             className="resize-none border-0 bg-transparent px-0 text-[15px] focus-visible:ring-0"
           />
 
-          {showImage && (
-            <div className="relative">
-              <Input
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="Paste image URL"
-              />
+          {image && (
+            <div className="relative overflow-hidden rounded-xl border border-border">
+              <img src={image} alt="" className="max-h-80 w-full object-cover" />
               <button
-                onClick={() => {
-                  setShowImage(false);
-                  setImageUrl("");
-                }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                onClick={() => setImage("")}
+                className="absolute right-2 top-2 rounded-full bg-background/80 p-1.5 backdrop-blur hover:bg-background"
+                aria-label="Remove image"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
           )}
 
-          {imageUrl && (
-            <img
-              src={imageUrl}
-              alt=""
-              className="max-h-64 w-full rounded-xl border border-border object-cover"
-            />
+          {video && (
+            <div className="relative overflow-hidden rounded-xl border border-border bg-black">
+              <video src={video} controls className="max-h-80 w-full" />
+              <button
+                onClick={() => setVideo("")}
+                className="absolute right-2 top-2 rounded-full bg-background/80 p-1.5 backdrop-blur hover:bg-background"
+                aria-label="Remove video"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           )}
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+          {showEmoji && (
+            <div className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-muted/50 p-2">
+              {EMOJIS.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  onClick={() => setContent((c) => c + e)}
+                  className="rounded-lg px-2 py-1 text-lg hover:bg-accent"
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <input
+            ref={imageInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => handleFile(e.target.files?.[0], "image")}
+          />
+          <input
+            ref={videoInput}
+            type="file"
+            accept="video/*"
+            className="hidden"
+            onChange={(e) => handleFile(e.target.files?.[0], "video")}
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+            <div className="flex flex-wrap items-center gap-1">
               {!defaultCommunityId && (
                 <Select value={communityId} onValueChange={setCommunityId}>
-                  <SelectTrigger className="h-9 w-auto gap-2 rounded-lg">
+                  <SelectTrigger className="h-9 w-auto gap-2 rounded-lg border-primary/20 bg-primary/5">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -104,13 +166,31 @@ export function ComposePost({ defaultCommunityId }: { defaultCommunityId?: strin
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => setShowImage((v) => !v)}
-                className="gap-2"
+                onClick={() => imageInput.current?.click()}
+                className="gap-2 text-emerald-600 hover:bg-emerald-500/10 hover:text-emerald-600 dark:text-emerald-400"
               >
-                <ImageIcon className="h-4 w-4" /> Image
+                <ImageIcon className="h-4 w-4" /> Photo
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => videoInput.current?.click()}
+                className="gap-2 text-rose-600 hover:bg-rose-500/10 hover:text-rose-600 dark:text-rose-400"
+              >
+                <Video className="h-4 w-4" /> Video
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowEmoji((v) => !v)}
+                className="gap-2 text-amber-600 hover:bg-amber-500/10 hover:text-amber-600 dark:text-amber-400"
+              >
+                <Smile className="h-4 w-4" /> Emoji
               </Button>
             </div>
-            <Button onClick={submit} disabled={!content.trim()} className="gap-2">
+            <Button onClick={submit} disabled={!content.trim()} className="gap-2 rounded-full px-5">
               <Send className="h-4 w-4" /> Post
             </Button>
           </div>

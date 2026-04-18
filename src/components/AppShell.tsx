@@ -14,7 +14,7 @@ import {
   LogOut,
   Menu,
   X,
-  Sparkles,
+  Zap,
 } from "lucide-react";
 import { useAppStore, useCurrentUser } from "@/store/useAppStore";
 import { Button } from "@/components/ui/button";
@@ -57,7 +57,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-screen w-full bg-background">
       {/* Mobile top bar */}
-      <header className="fixed top-0 inset-x-0 z-40 flex h-14 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur md:hidden">
+      <header className="fixed top-0 inset-x-0 z-40 flex h-14 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-xl md:hidden">
         <button
           onClick={() => setMobileOpen((o) => !o)}
           className="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted"
@@ -66,15 +66,20 @@ export function AppShell() {
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
         <Link to="/" className="flex items-center gap-2 font-semibold">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Sparkles className="h-4 w-4" />
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg gradient-brand text-white shadow-glow">
+            <Zap className="h-4 w-4" />
           </div>
-          <span className="font-display">Hearth</span>
+          <span className="font-display text-base font-bold">
+            Hanzo <span className="text-gradient">Connect</span>
+          </span>
         </Link>
-        <Avatar className="h-8 w-8">
-          <AvatarImage src={user.avatar} />
-          <AvatarFallback>{user.name[0]}</AvatarFallback>
-        </Avatar>
+        <button
+          onClick={toggleTheme}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted"
+          aria-label="Toggle theme"
+        >
+          {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        </button>
       </header>
 
       {/* Sidebar */}
@@ -84,26 +89,30 @@ export function AppShell() {
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="flex h-16 items-center gap-2 px-6">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-glow">
-            <Sparkles className="h-5 w-5" />
+        <div className="flex h-16 items-center gap-2.5 px-6">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl gradient-brand text-white shadow-glow">
+            <Zap className="h-5 w-5" />
           </div>
-          <div className="font-display text-xl font-bold tracking-tight">Hearth</div>
+          <div className="font-display text-xl font-bold tracking-tight">
+            Hanzo <span className="text-gradient">Connect</span>
+          </div>
         </div>
 
         <nav className="flex-1 space-y-1 px-3 pt-2">
           {nav.map((item) => {
             const Icon = item.icon;
-            const active = location.pathname === item.to;
+            const active =
+              location.pathname === item.to ||
+              (item.to !== "/" && location.pathname.startsWith(item.to));
             return (
               <Link
                 key={item.to}
                 to={item.to}
                 className={cn(
-                  "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                  "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
                   active
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-soft"
+                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground"
                 )}
               >
                 <Icon className="h-[18px] w-[18px]" />
@@ -121,13 +130,12 @@ export function AppShell() {
         <div className="border-t border-sidebar-border p-3">
           <Button
             onClick={() => navigate({ to: "/communities/new" })}
-            className="mb-3 w-full gap-2"
-            variant="default"
+            className="mb-3 w-full gap-2 rounded-xl gradient-brand text-white shadow-glow hover:opacity-90"
           >
             <Plus className="h-4 w-4" /> Create community
           </Button>
           <div className="flex items-center gap-3 rounded-xl p-2">
-            <Avatar className="h-9 w-9">
+            <Avatar className="h-9 w-9 ring-2 ring-primary/30">
               <AvatarImage src={user.avatar} />
               <AvatarFallback>{user.name[0]}</AvatarFallback>
             </Avatar>
@@ -158,7 +166,7 @@ export function AppShell() {
 
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-foreground/30 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-40 bg-foreground/40 backdrop-blur-sm md:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}

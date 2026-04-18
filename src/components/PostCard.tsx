@@ -1,7 +1,8 @@
 import { formatDistanceToNow } from "date-fns";
-import { Heart, MessageCircle, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Heart, MessageCircle, MoreHorizontal, Pencil, Trash2, Share2, Bookmark } from "lucide-react";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { useAppStore } from "@/store/useAppStore";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
   const comments = useAppStore((s) => s.comments.filter((c) => c.postId === post.id));
   const currentUserId = useAppStore((s) => s.currentUserId);
   const toggleLike = useAppStore((s) => s.toggleLike);
+  const sharePost = useAppStore((s) => s.sharePost);
   const addComment = useAppStore((s) => s.addComment);
   const editComment = useAppStore((s) => s.editComment);
   const deleteComment = useAppStore((s) => s.deleteComment);
@@ -38,13 +40,32 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
   const [editText, setEditText] = useState(post.content);
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editingCommentText, setEditingCommentText] = useState("");
+  const [saved, setSaved] = useState(false);
 
   if (!author) return null;
 
+  const handleShare = async () => {
+    const url = `${typeof window !== "undefined" ? window.location.origin : ""}/communities/${community?.slug ?? ""}#post-${post.id}`;
+    sharePost(post.id);
+    try {
+      if (typeof navigator !== "undefined" && navigator.share) {
+        await navigator.share({ title: `Post by ${author.name}`, text: post.content, url });
+      } else {
+        await navigator.clipboard?.writeText(url);
+        toast.success("Link copied to clipboard");
+      }
+    } catch {
+      /* user cancelled */
+    }
+  };
+
   return (
-    <article className="rounded-2xl border border-border bg-card p-5 shadow-soft transition hover:shadow-card">
+    <article
+      id={`post-${post.id}`}
+      className="rounded-2xl border border-border bg-card p-5 shadow-soft transition hover:shadow-card"
+    >
       <header className="flex items-start gap-3">
-        <Avatar className="h-10 w-10">
+        <Avatar className="h-10 w-10 ring-2 ring-primary/15">
           <AvatarImage src={author.avatar} />
           <AvatarFallback>{author.name[0]}</AvatarFallback>
         </Avatar>
@@ -79,7 +100,10 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
                 <Pencil className="mr-2 h-4 w-4" /> Edit
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => deletePost(post.id)}
+                onClick={() => {
+                  deletePost(post.id);
+                  toast.success("Post deleted");
+                }}
                 className="text-destructive focus:text-destructive"
               >
                 <Trash2 className="mr-2 h-4 w-4" /> Delete
@@ -99,6 +123,7 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
                 onClick={() => {
                   editPost(post.id, editText);
                   setEditing(false);
+                  toast.success("Post updated");
                 }}
               >
                 Save
@@ -121,24 +146,53 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
         </div>
       )}
 
-      <footer className="mt-4 flex items-center gap-1 border-t border-border pt-3">
+      {post.video && !editing && (
+        <div className="mt-3 overflow-hidden rounded-xl border border-border bg-black">
+          <video src={post.video} controls className="h-auto w-full" />
+        </div>
+      )}
+
+      <footer className="mt-4 flex items-center justify-between border-t border-border pt-3">
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => toggleLike(post.id)}
+            className={cn("gap-2 rounded-full", liked && "bg-rose-500/10 text-rose-500 hover:bg-rose-500/15 hover:text-rose-500")}
+          >
+            <Heart className={cn("h-4 w-4", liked && "fill-current")} />
+            <span>{post.likedBy.length}</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowComments((v) => !v)}
+            className="gap-2 rounded-full"
+          >
+            <MessageCircle className="h-4 w-4" />
+            <span>{comments.length}</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleShare}
+            className="gap-2 rounded-full"
+          >
+            <Share2 className="h-4 w-4" />
+            <span>{post.shares}</span>
+          </Button>
+        </div>
         <Button
           variant="ghost"
-          size="sm"
-          onClick={() => toggleLike(post.id)}
-          className={cn("gap-2", liked && "text-primary")}
+          size="icon"
+          onClick={() => {
+            setSaved((s) => !s);
+            toast.success(saved ? "Removed from saved" : "Saved");
+          }}
+          className={cn("h-9 w-9 rounded-full", saved && "text-primary")}
+          aria-label="Save"
         >
-          <Heart className={cn("h-4 w-4", liked && "fill-current")} />
-          <span>{post.likedBy.length}</span>
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setShowComments((v) => !v)}
-          className="gap-2"
-        >
-          <MessageCircle className="h-4 w-4" />
-          <span>{comments.length}</span>
+          <Bookmark className={cn("h-4 w-4", saved && "fill-current")} />
         </Button>
       </footer>
 
@@ -154,7 +208,7 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
                   <AvatarImage src={u.avatar} />
                   <AvatarFallback>{u.name[0]}</AvatarFallback>
                 </Avatar>
-                <div className="min-w-0 flex-1 rounded-xl bg-muted px-3 py-2">
+                <div className="min-w-0 flex-1 rounded-2xl bg-muted px-3 py-2">
                   <div className="flex items-center gap-2 text-xs">
                     <span className="font-semibold">{u.name}</span>
                     <span className="text-muted-foreground">
@@ -227,9 +281,9 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
               onChange={(e) => setCommentText(e.target.value)}
               rows={1}
               placeholder="Write a comment..."
-              className="min-h-10 resize-none"
+              className="min-h-10 resize-none rounded-xl"
             />
-            <Button type="submit" size="sm" disabled={!commentText.trim()}>
+            <Button type="submit" size="sm" disabled={!commentText.trim()} className="rounded-full">
               Post
             </Button>
           </form>
