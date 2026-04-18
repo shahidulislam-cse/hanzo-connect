@@ -28,7 +28,7 @@ function SignupPage() {
         </div>
         <div className="text-center">
           <h1 className="font-display text-2xl font-bold">Create your account</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Join Hearth in seconds.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Join Hanzo Connect in seconds.</p>
         </div>
 
         <Button

@@ -30,7 +30,7 @@ function LoginPage() {
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-foreground/15 backdrop-blur">
             <Sparkles className="h-5 w-5" />
           </div>
-          Hearth
+          Hanzo Connect
         </div>
         <div className="space-y-4">
           <h1 className="font-display text-4xl font-bold leading-tight">
@@ -39,12 +39,12 @@ function LoginPage() {
             Build something together.
           </h1>
           <p className="max-w-md text-primary-foreground/80">
-            Hearth is a calmer, more thoughtful place to share ideas inside small communities you
+            Hanzo Connect is a vibrant home for the communities you
             actually care about.
           </p>
         </div>
         <div className="text-sm text-primary-foreground/70">
-          © {new Date().getFullYear()} Hearth · Demo experience
+          © {new Date().getFullYear()} Hanzo Connect · Demo experience
         </div>
       </div>
 
