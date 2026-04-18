@@ -30,15 +30,15 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Hearth — A modern community platform" },
+      { title: "Hanzo Connect — Where communities thrive" },
       {
         name: "description",
-        content: "Join communities, share posts, and connect with people who share your passions.",
+        content: "Join vibrant communities, share posts, photos and videos with people who share your passions.",
       },
-      { property: "og:title", content: "Hearth — A modern community platform" },
+      { property: "og:title", content: "Hanzo Connect — Where communities thrive" },
       {
         property: "og:description",
-        content: "Join communities, share posts, and connect with people who share your passions.",
+        content: "Join vibrant communities, share posts, photos and videos with people who share your passions.",
       },
       { property: "og:type", content: "website" },
     ],
@@ -48,7 +48,7 @@ export const Route = createRootRoute({
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap",
       },
     ],
   }),

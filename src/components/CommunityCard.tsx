@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { Users } from "lucide-react";
+import { Users, Check } from "lucide-react";
+import { toast } from "sonner";
 import type { Community } from "@/lib/mockData";
 import { useAppStore } from "@/store/useAppStore";
 import { Button } from "@/components/ui/button";
@@ -33,9 +34,18 @@ export function CommunityCard({ community }: { community: Community }) {
           <Button
             size="sm"
             variant={isMember ? "outline" : "default"}
-            onClick={() => (isMember ? leave(community.id) : join(community.id))}
+            className={isMember ? "rounded-full" : "rounded-full gradient-brand text-white shadow-glow hover:opacity-90"}
+            onClick={() => {
+              if (isMember) {
+                leave(community.id);
+                toast.success(`Left ${community.name}`);
+              } else {
+                join(community.id);
+                toast.success(`Joined ${community.name}`);
+              }
+            }}
           >
-            {isMember ? "Leave" : "Join"}
+            {isMember ? (<><Check className="h-3.5 w-3.5" /> Joined</>) : "Join"}
           </Button>
         </div>
       </div>
