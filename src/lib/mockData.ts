@@ -30,7 +30,9 @@ export type Post = {
   communityId: string;
   content: string;
   image?: string;
+  video?: string;
   likedBy: string[];
+  shares: number;
   createdAt: number;
 };
 
@@ -66,7 +68,7 @@ export const initialCommunities: Community[] = [
     slug: "design-systems",
     description: "A space for designers and engineers building scalable design systems.",
     icon: "🎨",
-    cover: "linear-gradient(135deg, oklch(0.7 0.2 285), oklch(0.65 0.22 320))",
+    cover: "linear-gradient(135deg, oklch(0.7 0.22 285), oklch(0.65 0.22 320))",
     memberIds: ["u1", "u2", "u4"],
   },
   {
@@ -75,7 +77,7 @@ export const initialCommunities: Community[] = [
     slug: "indie-hackers",
     description: "Share your journey shipping side projects and SaaS.",
     icon: "🚀",
-    cover: "linear-gradient(135deg, oklch(0.7 0.18 220), oklch(0.65 0.2 270))",
+    cover: "linear-gradient(135deg, oklch(0.7 0.18 220), oklch(0.65 0.22 280))",
     memberIds: ["u1", "u3", "u6"],
   },
   {
@@ -84,7 +86,7 @@ export const initialCommunities: Community[] = [
     slug: "photography",
     description: "Show your shots, get feedback, talk gear.",
     icon: "📸",
-    cover: "linear-gradient(135deg, oklch(0.65 0.18 30), oklch(0.6 0.2 350))",
+    cover: "linear-gradient(135deg, oklch(0.7 0.2 30), oklch(0.62 0.22 350))",
     memberIds: ["u5", "u4"],
   },
   {
@@ -93,7 +95,7 @@ export const initialCommunities: Community[] = [
     slug: "bookworms",
     description: "Book recommendations, reviews, and reading challenges.",
     icon: "📚",
-    cover: "linear-gradient(135deg, oklch(0.65 0.17 160), oklch(0.6 0.2 200))",
+    cover: "linear-gradient(135deg, oklch(0.68 0.18 160), oklch(0.62 0.2 200))",
     memberIds: ["u4", "u2"],
   },
 ];
@@ -108,6 +110,7 @@ export const initialPosts: Post[] = [
     communityId: "c1",
     content: "Just shipped a token refactor in our design system — 40% fewer color variables and way more consistent. Anyone else doing semantic-only token migrations?",
     likedBy: ["u1", "u4"],
+    shares: 3,
     createdAt: minutes(12),
   },
   {
@@ -116,6 +119,7 @@ export const initialPosts: Post[] = [
     communityId: "c2",
     content: "Hit $1k MRR this month on my niche tool 🎉 Slow but real. Happy to share what worked.",
     likedBy: ["u1", "u6", "u2"],
+    shares: 7,
     createdAt: minutes(48),
   },
   {
@@ -125,6 +129,7 @@ export const initialPosts: Post[] = [
     content: "Foggy morning in Shinjuku. Shot on a 35mm prime, no edit.",
     image: "https://images.unsplash.com/photo-1542051841857-5f90071e7989?w=1200&q=80",
     likedBy: ["u4", "u1"],
+    shares: 2,
     createdAt: minutes(120),
   },
   {
@@ -133,6 +138,7 @@ export const initialPosts: Post[] = [
     communityId: "c4",
     content: "Finished 'Project Hail Mary'. Surprisingly emotional for a hard sci-fi. What should I read next?",
     likedBy: ["u2"],
+    shares: 0,
     createdAt: minutes(240),
   },
   {
@@ -141,7 +147,18 @@ export const initialPosts: Post[] = [
     communityId: "c2",
     content: "PMs: how do you balance roadmap commitments with discovery work? Always feels like a tug of war.",
     likedBy: ["u3"],
+    shares: 1,
     createdAt: minutes(360),
+  },
+  {
+    id: "p6",
+    authorId: "u5",
+    communityId: "c3",
+    content: "Caught this short clip walking home tonight 🌃",
+    video: "https://cdn.pixabay.com/video/2020/05/25/40130-424830797_tiny.mp4",
+    likedBy: ["u1", "u4"],
+    shares: 4,
+    createdAt: minutes(420),
   },
 ];
 

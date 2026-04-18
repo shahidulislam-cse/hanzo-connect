@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/communities/new")({
   component: NewCommunityPage,
-  head: () => ({ meta: [{ title: "New community — Hearth" }] }),
+  head: () => ({ meta: [{ title: "New community — Hanzo Connect" }] }),
 });
 
 const ICONS = ["✨", "🎨", "🚀", "📸", "📚", "🎮", "🍳", "🎵", "💡", "🌱", "⚽", "🧠"];

@@ -33,7 +33,8 @@ type Actions = {
   joinCommunity: (id: string) => void;
   leaveCommunity: (id: string) => void;
   createCommunity: (data: { name: string; description: string; icon: string }) => string;
-  createPost: (data: { communityId: string; content: string; image?: string }) => void;
+  createPost: (data: { communityId: string; content: string; image?: string; video?: string }) => void;
+  sharePost: (id: string) => void;
   editPost: (id: string, content: string) => void;
   deletePost: (id: string) => void;
   toggleLike: (postId: string) => void;
@@ -104,7 +105,7 @@ export const useAppStore = create<State & Actions>()(
         }));
         return id;
       },
-      createPost: ({ communityId, content, image }) =>
+      createPost: ({ communityId, content, image, video }) =>
         set((s) => ({
           posts: [
             {
@@ -113,11 +114,17 @@ export const useAppStore = create<State & Actions>()(
               communityId,
               content,
               image,
+              video,
               likedBy: [],
+              shares: 0,
               createdAt: Date.now(),
             },
             ...s.posts,
           ],
+        })),
+      sharePost: (id) =>
+        set((s) => ({
+          posts: s.posts.map((p) => (p.id === id ? { ...p, shares: p.shares + 1 } : p)),
         })),
       editPost: (id, content) =>
         set((s) => ({ posts: s.posts.map((p) => (p.id === id ? { ...p, content } : p)) })),

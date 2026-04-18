@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/forgot-password")({
   component: ForgotPage,
-  head: () => ({ meta: [{ title: "Reset password — Hearth" }] }),
+  head: () => ({ meta: [{ title: "Reset password — Hanzo Connect" }] }),
 });
 
 function ForgotPage() {
