@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/signup")({
   component: SignupPage,
-  head: () => ({ meta: [{ title: "Create account — Hearth" }] }),
+  head: () => ({ meta: [{ title: "Create account — Hanzo Connect" }] }),
 });
 
 function SignupPage() {

@@ -4,7 +4,7 @@ import { CommunityCard } from "@/components/CommunityCard";
 
 export const Route = createFileRoute("/explore")({
   component: ExplorePage,
-  head: () => ({ meta: [{ title: "Explore — Hearth" }] }),
+  head: () => ({ meta: [{ title: "Explore — Hanzo Connect" }] }),
 });
 
 function ExplorePage() {

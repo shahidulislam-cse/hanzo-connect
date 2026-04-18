@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export const Route = createFileRoute("/notifications")({
   component: NotificationsPage,
-  head: () => ({ meta: [{ title: "Notifications — Hearth" }] }),
+  head: () => ({ meta: [{ title: "Notifications — Hanzo Connect" }] }),
 });
 
 const iconFor = (type: string) => {

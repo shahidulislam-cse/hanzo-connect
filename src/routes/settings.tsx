@@ -12,7 +12,7 @@ import { Switch } from "@/components/ui/switch";
 
 export const Route = createFileRoute("/settings")({
   component: SettingsPage,
-  head: () => ({ meta: [{ title: "Settings — Hearth" }] }),
+  head: () => ({ meta: [{ title: "Settings — Hanzo Connect" }] }),
 });
 
 function SettingsPage() {

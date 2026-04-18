@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export const Route = createFileRoute("/search")({
   component: SearchPage,
-  head: () => ({ meta: [{ title: "Search — Hearth" }] }),
+  head: () => ({ meta: [{ title: "Search — Hanzo Connect" }] }),
 });
 
 function SearchPage() {

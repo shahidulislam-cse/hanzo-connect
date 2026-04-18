@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/communities/")({
   component: CommunitiesPage,
-  head: () => ({ meta: [{ title: "Communities — Hearth" }] }),
+  head: () => ({ meta: [{ title: "Communities — Hanzo Connect" }] }),
 });
 
 function CommunitiesPage() {

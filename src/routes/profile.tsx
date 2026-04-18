@@ -6,7 +6,7 @@ import { PostCard } from "@/components/PostCard";
 
 export const Route = createFileRoute("/profile")({
   component: ProfilePage,
-  head: () => ({ meta: [{ title: "Profile — Hearth" }] }),
+  head: () => ({ meta: [{ title: "Profile — Hanzo Connect" }] }),
 });
 
 function ProfilePage() {

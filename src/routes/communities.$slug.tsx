@@ -36,7 +36,7 @@ function CommunityPage() {
   const isMember = community.memberIds.includes(currentUserId);
   const members = community.memberIds.map((id) => users.find((u) => u.id === id)).filter(Boolean);
 
-  const inviteLink = `https://hearth.app/invite/${community.slug}-${Math.random().toString(36).slice(2, 8)}`;
+  const inviteLink = `https://hanzo.connect/invite/${community.slug}-${Math.random().toString(36).slice(2, 8)}`;
 
   return (
     <div>
