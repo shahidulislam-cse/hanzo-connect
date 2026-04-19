@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo } from "react";
 import { useAppStore, useCurrentUser } from "@/store/useAppStore";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -11,11 +12,19 @@ export const Route = createFileRoute("/profile")({
 
 function ProfilePage() {
   const user = useCurrentUser();
-  const myCommunities = useAppStore((s) =>
-    s.communities.filter((c) => c.memberIds.includes(s.currentUserId))
+  const communities = useAppStore((s) => s.communities);
+  const posts = useAppStore((s) => s.posts);
+  const currentUserId = useAppStore((s) => s.currentUserId);
+  const myCommunities = useMemo(
+    () => communities.filter((c) => c.memberIds.includes(currentUserId)),
+    [communities, currentUserId]
   );
-  const myPosts = useAppStore((s) =>
-    [...s.posts].filter((p) => p.authorId === s.currentUserId).sort((a, b) => b.createdAt - a.createdAt)
+  const myPosts = useMemo(
+    () =>
+      [...posts]
+        .filter((p) => p.authorId === currentUserId)
+        .sort((a, b) => b.createdAt - a.createdAt),
+    [posts, currentUserId]
   );
 
   return (

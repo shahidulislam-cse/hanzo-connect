@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { TrendingUp, Users } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import { ComposePost } from "@/components/ComposePost";
@@ -19,21 +19,34 @@ function HomePage() {
   }, [isAuthed, navigate]);
 
   const currentUserId = useAppStore((s) => s.currentUserId);
-  const myCommunityIds = useAppStore((s) =>
-    s.communities.filter((c) => c.memberIds.includes(s.currentUserId)).map((c) => c.id)
+  const communities = useAppStore((s) => s.communities);
+  const allPosts = useAppStore((s) => s.posts);
+  const users = useAppStore((s) => s.users);
+
+  const myCommunityIds = useMemo(
+    () =>
+      communities
+        .filter((c) => c.memberIds.includes(currentUserId))
+        .map((c) => c.id),
+    [communities, currentUserId]
   );
-  const posts = useAppStore((s) =>
-    [...s.posts]
-      .filter((p) => myCommunityIds.includes(p.communityId))
-      .sort((a, b) => b.createdAt - a.createdAt)
+  const posts = useMemo(
+    () =>
+      [...allPosts]
+        .filter((p) => myCommunityIds.includes(p.communityId))
+        .sort((a, b) => b.createdAt - a.createdAt),
+    [allPosts, myCommunityIds]
   );
-  const trending = useAppStore((s) =>
-    [...s.communities]
-      .sort((a, b) => b.memberIds.length - a.memberIds.length)
-      .slice(0, 4)
+  const trending = useMemo(
+    () =>
+      [...communities]
+        .sort((a, b) => b.memberIds.length - a.memberIds.length)
+        .slice(0, 4),
+    [communities]
   );
-  const suggestedUsers = useAppStore((s) =>
-    s.users.filter((u) => u.id !== currentUserId).slice(0, 3)
+  const suggestedUsers = useMemo(
+    () => users.filter((u) => u.id !== currentUserId).slice(0, 3),
+    [users, currentUserId]
   );
 
   if (!isAuthed) return null;
