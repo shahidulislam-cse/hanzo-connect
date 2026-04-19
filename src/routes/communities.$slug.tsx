@@ -1,12 +1,42 @@
+/**
+ * Community Detail — Feed + Events + Chat tabs, Join/Leave/Pending flows,
+ * member list with role badges, admin tools (approve/reject + cover photo
+ * upload), and an invite link.
+ *
+ * Project created by Shahidul Islam.
+ */
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { Users, Copy, Check } from "lucide-react";
-import { useMemo, useState } from "react";
+import {
+  Users,
+  Copy,
+  Check,
+  Crown,
+  Shield,
+  ShieldCheck,
+  Lock,
+  Globe,
+  Clock,
+  ImagePlus,
+  MessageSquare,
+  Calendar,
+  Newspaper,
+} from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAppStore } from "@/store/useAppStore";
+import { resizeImage } from "@/lib/imageResize";
 import { Button } from "@/components/ui/button";
 import { ComposePost } from "@/components/ComposePost";
 import { PostCard } from "@/components/PostCard";
+import { EventCard } from "@/components/EventCard";
+import { ChatWindow } from "@/components/ChatWindow";
+import { CreateEventDialog } from "@/components/CreateEventDialog";
+import { JoinRequestManager } from "@/components/JoinRequestManager";
+import { LeaveCommunityDialog } from "@/components/LeaveCommunityDialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
+import type { Role } from "@/lib/mockData";
 
 export const Route = createFileRoute("/communities/$slug")({
   component: CommunityPage,
@@ -20,6 +50,13 @@ export const Route = createFileRoute("/communities/$slug")({
   ),
 });
 
+const roleMeta: Record<Role, { label: string; icon: typeof Crown; className: string }> = {
+  owner: { label: "Owner", icon: Crown, className: "text-amber-600 bg-amber-500/10" },
+  admin: { label: "Admin", icon: ShieldCheck, className: "text-primary bg-primary/10" },
+  moderator: { label: "Mod", icon: Shield, className: "text-blue-600 bg-blue-500/10" },
+  member: { label: "Member", icon: Users, className: "text-muted-foreground bg-muted" },
+};
+
 function CommunityPage() {
   const { slug } = Route.useParams();
   const communities = useAppStore((s) => s.communities);
@@ -27,8 +64,15 @@ function CommunityPage() {
     () => communities.find((c) => c.slug === slug),
     [communities, slug]
   );
+
   const users = useAppStore((s) => s.users);
   const allPosts = useAppStore((s) => s.posts);
+  const allEvents = useAppStore((s) => s.events);
+  const currentUserId = useAppStore((s) => s.currentUserId);
+  const requestJoin = useAppStore((s) => s.requestJoin);
+  const leave = useAppStore((s) => s.leaveCommunity);
+  const updateCover = useAppStore((s) => s.updateCommunityCover);
+
   const posts = useMemo(
     () =>
       [...allPosts]
@@ -36,80 +80,234 @@ function CommunityPage() {
         .sort((a, b) => b.createdAt - a.createdAt),
     [allPosts, community?.id]
   );
-  const currentUserId = useAppStore((s) => s.currentUserId);
-  const join = useAppStore((s) => s.joinCommunity);
-  const leave = useAppStore((s) => s.leaveCommunity);
+  const events = useMemo(
+    () =>
+      [...allEvents]
+        .filter((e) => e.communityId === community?.id)
+        .sort((a, b) => a.startsAt - b.startsAt),
+    [allEvents, community?.id]
+  );
+
   const [copied, setCopied] = useState(false);
+  const [tab, setTab] = useState("feed");
+  const coverInput = useRef<HTMLInputElement>(null);
 
   if (!community) throw notFound();
   const isMember = community.memberIds.includes(currentUserId);
-  const members = community.memberIds.map((id) => users.find((u) => u.id === id)).filter(Boolean);
+  const isPending = community.pendingRequests.includes(currentUserId);
+  const myRole: Role | undefined = community.roles[currentUserId];
+  const canManage = myRole === "owner" || myRole === "admin";
 
-  const inviteLink = `https://hanzo.connect/invite/${community.slug}-${Math.random().toString(36).slice(2, 8)}`;
+  const inviteLink = `https://hanzo.connect/invite/${community.slug}`;
+
+  const handleJoin = () => {
+    const result = requestJoin(community.id);
+    if (result === "joined") toast.success(`Joined ${community.name}`);
+    else if (result === "pending") toast.info("Request sent — admins will review it");
+  };
+
+  const handleCoverUpload = async (file?: File) => {
+    if (!file || !canManage) return;
+    try {
+      const resized = await resizeImage(file, { maxWidth: 1600, aspect: 16 / 6 });
+      updateCover(community.id, resized);
+      toast.success("Cover updated");
+    } catch {
+      toast.error("Could not process image");
+    }
+  };
+
+  const coverStyle = community.coverImage
+    ? { backgroundImage: `url(${community.coverImage})`, backgroundSize: "cover", backgroundPosition: "center" }
+    : { background: community.cover };
 
   return (
     <div>
-      <div className="h-40 sm:h-56" style={{ background: community.cover }} />
+      {/* Cover */}
+      <div className="relative h-44 sm:h-56 md:h-64" style={coverStyle}>
+        <div className="absolute inset-0 bg-gradient-to-t from-background/40 to-transparent" />
+        {canManage && (
+          <>
+            <button
+              onClick={() => coverInput.current?.click()}
+              className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-full bg-background/80 px-3 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-background"
+            >
+              <ImagePlus className="h-3.5 w-3.5" /> Change cover
+            </button>
+            <input
+              ref={coverInput}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handleCoverUpload(e.target.files?.[0])}
+            />
+          </>
+        )}
+      </div>
+
       <div className="mx-auto max-w-7xl px-4 lg:px-8">
-        <div className="-mt-10 flex flex-wrap items-end justify-between gap-4 pb-6">
+        {/* Header */}
+        <div className="-mt-12 flex flex-wrap items-end justify-between gap-4 pb-6">
           <div className="flex items-end gap-4">
-            <div className="flex h-20 w-20 items-center justify-center rounded-2xl border-4 border-background bg-card text-4xl shadow-card">
+            <div className="flex h-24 w-24 items-center justify-center rounded-2xl border-4 border-background bg-card text-4xl shadow-card">
               {community.icon}
             </div>
             <div>
-              <h1 className="font-display text-2xl font-bold tracking-tight">{community.name}</h1>
+              <div className="flex items-center gap-2">
+                <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
+                  {community.name}
+                </h1>
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+                    community.privacy === "private"
+                      ? "bg-muted text-muted-foreground"
+                      : "bg-success/15 text-success"
+                  )}
+                >
+                  {community.privacy === "private" ? (
+                    <><Lock className="h-3 w-3" /> Private</>
+                  ) : (
+                    <><Globe className="h-3 w-3" /> Public</>
+                  )}
+                </span>
+              </div>
               <p className="text-sm text-muted-foreground">
                 {community.memberIds.length} members
+                {myRole && (
+                  <>
+                    {" "}· You are <span className="font-semibold text-foreground">{roleMeta[myRole].label}</span>
+                  </>
+                )}
               </p>
             </div>
           </div>
-          <Button
-            variant={isMember ? "outline" : "default"}
-            onClick={() => (isMember ? leave(community.id) : join(community.id))}
-          >
-            {isMember ? "Leave" : "Join"}
-          </Button>
+          {isMember ? (
+            <LeaveCommunityDialog
+              communityName={community.name}
+              onConfirm={() => {
+                leave(community.id);
+                toast.success(`Left ${community.name}`);
+              }}
+            />
+          ) : isPending ? (
+            <Button variant="outline" disabled className="rounded-full gap-2">
+              <Clock className="h-4 w-4" /> Request pending
+            </Button>
+          ) : (
+            <Button
+              onClick={handleJoin}
+              className="rounded-full gradient-brand text-white shadow-glow hover:opacity-90"
+            >
+              {community.privacy === "private" ? "Request to join" : "Join"}
+            </Button>
+          )}
         </div>
 
-        <div className="grid gap-6 pb-10 lg:grid-cols-[1fr_300px]">
-          <div className="space-y-5">
-            <p className="rounded-2xl border border-border bg-card p-5 text-sm shadow-soft">
-              {community.description}
-            </p>
-            {isMember && <ComposePost defaultCommunityId={community.id} />}
-            {posts.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
-                No posts yet. Be the first to share something.
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {posts.map((p) => (
-                  <PostCard key={p.id} post={p} showCommunity={false} />
-                ))}
-              </div>
-            )}
+        {/* Tabs + sidebar */}
+        <div className="grid gap-6 pb-10 lg:grid-cols-[1fr_320px]">
+          <div>
+            <Tabs value={tab} onValueChange={setTab} className="space-y-5">
+              <TabsList className="rounded-full bg-muted p-1">
+                <TabsTrigger value="feed" className="rounded-full gap-2">
+                  <Newspaper className="h-3.5 w-3.5" /> Feed
+                </TabsTrigger>
+                <TabsTrigger value="events" className="rounded-full gap-2">
+                  <Calendar className="h-3.5 w-3.5" /> Events
+                  {events.length > 0 && (
+                    <span className="rounded-full bg-primary/20 px-1.5 text-[10px] font-bold text-primary">
+                      {events.length}
+                    </span>
+                  )}
+                </TabsTrigger>
+                <TabsTrigger value="chat" className="rounded-full gap-2">
+                  <MessageSquare className="h-3.5 w-3.5" /> Chat
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="feed" className="space-y-5">
+                <p className="rounded-2xl border border-border bg-card p-5 text-sm shadow-soft">
+                  {community.description}
+                </p>
+                {isMember && <ComposePost defaultCommunityId={community.id} />}
+                {posts.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                    No posts yet. Be the first to share something.
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {posts.map((p) => (
+                      <PostCard key={p.id} post={p} showCommunity={false} />
+                    ))}
+                  </div>
+                )}
+              </TabsContent>
+
+              <TabsContent value="events" className="space-y-5">
+                {isMember && (
+                  <div className="flex items-center justify-between rounded-2xl border border-border bg-card p-4 shadow-soft">
+                    <div>
+                      <h3 className="font-semibold">Events</h3>
+                      <p className="text-xs text-muted-foreground">Plan a meetup, workshop or live session.</p>
+                    </div>
+                    <CreateEventDialog communityId={community.id} />
+                  </div>
+                )}
+                {events.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                    No events scheduled yet.
+                  </div>
+                ) : (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {events.map((e) => <EventCard key={e.id} event={e} showCommunity={false} />)}
+                  </div>
+                )}
+              </TabsContent>
+
+              <TabsContent value="chat">
+                <ChatWindow communityId={community.id} canChat={isMember} />
+              </TabsContent>
+            </Tabs>
           </div>
 
+          {/* Sidebar */}
           <aside className="space-y-5 lg:sticky lg:top-6 lg:h-fit">
+            {canManage && community.pendingRequests.length > 0 && (
+              <JoinRequestManager communityId={community.id} />
+            )}
+
             <div className="rounded-2xl border border-border bg-card p-5 shadow-soft">
               <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
                 <Users className="h-4 w-4 text-primary" /> Members
               </div>
               <div className="space-y-3">
-                {members.map((u) =>
-                  u ? (
-                    <div key={u.id} className="flex items-center gap-3">
-                      <Avatar className="h-8 w-8">
+                {community.memberIds.map((id) => {
+                  const u = users.find((x) => x.id === id);
+                  if (!u) return null;
+                  const role = community.roles[id] ?? "member";
+                  const meta = roleMeta[role];
+                  const Icon = meta.icon;
+                  return (
+                    <div key={id} className="flex items-center gap-3">
+                      <Avatar className="h-9 w-9">
                         <AvatarImage src={u.avatar} />
                         <AvatarFallback>{u.name[0]}</AvatarFallback>
                       </Avatar>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-medium">{u.name}</div>
                         <div className="truncate text-xs text-muted-foreground">@{u.username}</div>
                       </div>
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                          meta.className
+                        )}
+                      >
+                        <Icon className="h-3 w-3" /> {meta.label}
+                      </span>
                     </div>
-                  ) : null
-                )}
+                  );
+                })}
               </div>
             </div>
 
@@ -119,7 +317,7 @@ function CommunityPage() {
                 Share this link with anyone you'd like to invite.
               </p>
               <div className="flex items-center gap-2 rounded-xl border border-border bg-muted px-3 py-2 text-xs">
-                <span className="truncate flex-1">{inviteLink}</span>
+                <span className="flex-1 truncate">{inviteLink}</span>
                 <button
                   onClick={() => {
                     navigator.clipboard?.writeText(inviteLink);

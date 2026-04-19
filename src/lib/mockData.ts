@@ -1,3 +1,14 @@
+/**
+ * Hanzo Connect — Mock Data
+ * ----------------------------------------------------------------------------
+ * Frontend-only seed data for the Hanzo Connect community platform.
+ * All entities live in Zustand state (see `src/store/useAppStore.ts`).
+ *
+ * Project created by Shahidul Islam.
+ */
+
+// ---------- Core entities ----------
+
 export type User = {
   id: string;
   name: string;
@@ -6,14 +17,35 @@ export type User = {
   bio: string;
 };
 
+/** Roles available inside a community. */
+export type Role = "owner" | "admin" | "moderator" | "member";
+
+/** Membership row — links a user to a community with a role. */
+export type Membership = {
+  userId: string;
+  role: Role;
+  joinedAt: number;
+};
+
 export type Community = {
   id: string;
   name: string;
   slug: string;
   description: string;
   icon: string;
-  memberIds: string[];
+  /** Solid background OR dataURL/image URL used as cover photo. */
   cover: string;
+  /** Optional uploaded cover image (dataURL). When present it overrides `cover`. */
+  coverImage?: string;
+  /** All approved members. */
+  memberIds: string[];
+  /** Per-member role map. */
+  roles: Record<string, Role>;
+  /** Pending join requests (user IDs). Public groups auto-approve. */
+  pendingRequests: string[];
+  /** Public = anyone joins instantly; Private = requires approval. */
+  privacy: "public" | "private";
+  createdAt: number;
 };
 
 export type Comment = {
@@ -38,7 +70,7 @@ export type Post = {
 
 export type Notification = {
   id: string;
-  type: "like" | "comment" | "invite";
+  type: "like" | "comment" | "invite" | "join_request" | "approved" | "event";
   actorId: string;
   postId?: string;
   communityId?: string;
@@ -47,10 +79,42 @@ export type Notification = {
   read: boolean;
 };
 
+/** A community event with countdown support. */
+export type CommunityEvent = {
+  id: string;
+  communityId: string;
+  title: string;
+  description: string;
+  /** Epoch ms when the event starts. */
+  startsAt: number;
+  location: string;
+  cover: string;
+  hostId: string;
+  attendeeIds: string[];
+  createdAt: number;
+};
+
+/** A chat message inside a community room. */
+export type ChatMessage = {
+  id: string;
+  communityId: string;
+  authorId: string;
+  content: string;
+  createdAt: number;
+};
+
+// ---------- Helpers ----------
+
 const avatar = (seed: string) =>
   `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(seed)}`;
 
 export const CURRENT_USER_ID = "u1";
+
+const now = Date.now();
+const minutes = (n: number) => now - n * 60_000;
+const days = (n: number) => now + n * 24 * 60 * 60_000;
+
+// ---------- Seeded users ----------
 
 export const initialUsers: User[] = [
   { id: "u1", name: "Alex Morgan", username: "alexm", avatar: avatar("alex"), bio: "Designer & community builder. Coffee enthusiast." },
@@ -61,6 +125,11 @@ export const initialUsers: User[] = [
   { id: "u6", name: "Nora Adebayo", username: "nora", avatar: avatar("nora"), bio: "Product manager & runner." },
 ];
 
+// ---------- Seeded communities ----------
+
+const mkRoles = (entries: Array<[string, Role]>): Record<string, Role> =>
+  Object.fromEntries(entries);
+
 export const initialCommunities: Community[] = [
   {
     id: "c1",
@@ -70,6 +139,10 @@ export const initialCommunities: Community[] = [
     icon: "🎨",
     cover: "linear-gradient(135deg, oklch(0.7 0.22 285), oklch(0.65 0.22 320))",
     memberIds: ["u1", "u2", "u4"],
+    roles: mkRoles([["u1", "owner"], ["u2", "moderator"], ["u4", "member"]]),
+    pendingRequests: [],
+    privacy: "public",
+    createdAt: minutes(60 * 24 * 30),
   },
   {
     id: "c2",
@@ -79,6 +152,10 @@ export const initialCommunities: Community[] = [
     icon: "🚀",
     cover: "linear-gradient(135deg, oklch(0.7 0.18 220), oklch(0.65 0.22 280))",
     memberIds: ["u1", "u3", "u6"],
+    roles: mkRoles([["u3", "owner"], ["u1", "admin"], ["u6", "member"]]),
+    pendingRequests: [],
+    privacy: "public",
+    createdAt: minutes(60 * 24 * 22),
   },
   {
     id: "c3",
@@ -88,6 +165,10 @@ export const initialCommunities: Community[] = [
     icon: "📸",
     cover: "linear-gradient(135deg, oklch(0.7 0.2 30), oklch(0.62 0.22 350))",
     memberIds: ["u5", "u4"],
+    roles: mkRoles([["u5", "owner"], ["u4", "member"]]),
+    pendingRequests: [],
+    privacy: "private",
+    createdAt: minutes(60 * 24 * 18),
   },
   {
     id: "c4",
@@ -96,12 +177,15 @@ export const initialCommunities: Community[] = [
     description: "Book recommendations, reviews, and reading challenges.",
     icon: "📚",
     cover: "linear-gradient(135deg, oklch(0.68 0.18 160), oklch(0.62 0.2 200))",
-    memberIds: ["u4", "u2"],
+    memberIds: ["u4", "u2", "u1"],
+    roles: mkRoles([["u4", "owner"], ["u2", "moderator"], ["u1", "member"]]),
+    pendingRequests: ["u3"],
+    privacy: "private",
+    createdAt: minutes(60 * 24 * 10),
   },
 ];
 
-const now = Date.now();
-const minutes = (n: number) => now - n * 60_000;
+// ---------- Seeded posts ----------
 
 export const initialPosts: Post[] = [
   {
@@ -172,4 +256,56 @@ export const initialNotifications: Notification[] = [
   { id: "n1", type: "like", actorId: "u2", postId: "p1", message: "liked your comment", createdAt: minutes(5), read: false },
   { id: "n2", type: "comment", actorId: "u4", postId: "p3", message: "commented on a post you follow", createdAt: minutes(60), read: false },
   { id: "n3", type: "invite", actorId: "u5", communityId: "c3", message: "invited you to join Photography", createdAt: minutes(180), read: true },
+  { id: "n4", type: "join_request", actorId: "u3", communityId: "c4", message: "requested to join Bookworms", createdAt: minutes(220), read: false },
+];
+
+// ---------- Seeded events ----------
+
+export const initialEvents: CommunityEvent[] = [
+  {
+    id: "e1",
+    communityId: "c1",
+    title: "Design Tokens Live Workshop",
+    description: "A 90-minute live walkthrough on migrating to semantic tokens. Bring your existing palette.",
+    startsAt: days(2),
+    location: "Online · Zoom",
+    cover: "linear-gradient(135deg, oklch(0.68 0.22 285), oklch(0.7 0.2 320))",
+    hostId: "u1",
+    attendeeIds: ["u1", "u2"],
+    createdAt: minutes(60 * 24),
+  },
+  {
+    id: "e2",
+    communityId: "c2",
+    title: "Indie Founders Coffee",
+    description: "Casual virtual meetup. Share what you shipped this week.",
+    startsAt: days(5),
+    location: "Online · Google Meet",
+    cover: "linear-gradient(135deg, oklch(0.72 0.18 220), oklch(0.66 0.22 280))",
+    hostId: "u3",
+    attendeeIds: ["u3", "u1", "u6"],
+    createdAt: minutes(60 * 12),
+  },
+  {
+    id: "e3",
+    communityId: "c3",
+    title: "Golden Hour Photo Walk",
+    description: "Meet at Yoyogi Park for a 2-hour walk. All cameras welcome — phones too.",
+    startsAt: days(10),
+    location: "Yoyogi Park, Tokyo",
+    cover: "linear-gradient(135deg, oklch(0.72 0.2 30), oklch(0.62 0.22 350))",
+    hostId: "u5",
+    attendeeIds: ["u5", "u4"],
+    createdAt: minutes(60 * 6),
+  },
+];
+
+// ---------- Seeded chat messages ----------
+
+export const initialChatMessages: ChatMessage[] = [
+  { id: "m1", communityId: "c1", authorId: "u2", content: "Hey team — pushed the new color tokens to the staging branch.", createdAt: minutes(45) },
+  { id: "m2", communityId: "c1", authorId: "u1", content: "Nice! Reviewing now 🙌", createdAt: minutes(40) },
+  { id: "m3", communityId: "c1", authorId: "u4", content: "The contrast looks much better in dark mode 👀", createdAt: minutes(30) },
+  { id: "m4", communityId: "c2", authorId: "u3", content: "Anyone going to the indie founders coffee next week?", createdAt: minutes(25) },
+  { id: "m5", communityId: "c2", authorId: "u6", content: "I'll be there!", createdAt: minutes(20) },
 ];
