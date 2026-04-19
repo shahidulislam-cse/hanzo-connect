@@ -41,6 +41,13 @@ export const Route = createRootRoute({
         content: "Join vibrant communities, share posts, photos and videos with people who share your passions.",
       },
       { property: "og:type", content: "website" },
+      { name: "twitter:title", content: "Hanzo Connect — Where communities thrive" },
+      { name: "description", content: "Community Showcase is a frontend-only platform for simulating community engagement features." },
+      { property: "og:description", content: "Community Showcase is a frontend-only platform for simulating community engagement features." },
+      { name: "twitter:description", content: "Community Showcase is a frontend-only platform for simulating community engagement features." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/b46e5855-996b-4f9a-870c-cc415c4dc424/id-preview-46c6a624--a58174d3-9e08-4c24-88f1-d86aa6ace9e4.lovable.app-1776565848760.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/b46e5855-996b-4f9a-870c-cc415c4dc424/id-preview-46c6a624--a58174d3-9e08-4c24-88f1-d86aa6ace9e4.lovable.app-1776565848760.png" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
