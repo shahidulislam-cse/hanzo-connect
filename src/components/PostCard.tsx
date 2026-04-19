@@ -1,6 +1,6 @@
 import { formatDistanceToNow } from "date-fns";
 import { Heart, MessageCircle, MoreHorizontal, Pencil, Trash2, Share2, Bookmark } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useAppStore } from "@/store/useAppStore";

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Image as ImageIcon, Video, Send, X, Smile } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore, useCurrentUser } from "@/store/useAppStore";
