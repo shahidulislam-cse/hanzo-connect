@@ -15,6 +15,7 @@ import {
   Menu,
   X,
   Zap,
+  Calendar,
 } from "lucide-react";
 import { useAppStore, useCurrentUser } from "@/store/useAppStore";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ const nav = [
   { to: "/", label: "Home", icon: Home },
   { to: "/explore", label: "Explore", icon: Compass },
   { to: "/communities", label: "Communities", icon: Users },
+  { to: "/events", label: "Events", icon: Calendar },
   { to: "/notifications", label: "Notifications", icon: Bell },
   { to: "/search", label: "Search", icon: Search },
   { to: "/profile", label: "Profile", icon: UserIcon },
