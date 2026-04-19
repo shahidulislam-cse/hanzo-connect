@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { Bell, Heart, MessageCircle, UserPlus } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
@@ -17,7 +18,11 @@ const iconFor = (type: string) => {
 };
 
 function NotificationsPage() {
-  const notifications = useAppStore((s) => [...s.notifications].sort((a, b) => b.createdAt - a.createdAt));
+  const rawNotifications = useAppStore((s) => s.notifications);
+  const notifications = useMemo(
+    () => [...rawNotifications].sort((a, b) => b.createdAt - a.createdAt),
+    [rawNotifications]
+  );
   const users = useAppStore((s) => s.users);
   const markAll = useAppStore((s) => s.markAllNotificationsRead);
   const markOne = useAppStore((s) => s.markNotificationRead);

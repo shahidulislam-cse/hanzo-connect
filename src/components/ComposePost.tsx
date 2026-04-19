@@ -17,8 +17,11 @@ const EMOJIS = ["😀", "🔥", "🎉", "❤️", "👏", "🚀", "✨", "💡",
 
 export function ComposePost({ defaultCommunityId }: { defaultCommunityId?: string }) {
   const user = useCurrentUser();
-  const communities = useAppStore((s) =>
-    s.communities.filter((c) => c.memberIds.includes(s.currentUserId))
+  const allCommunities = useAppStore((s) => s.communities);
+  const currentUserId = useAppStore((s) => s.currentUserId);
+  const communities = useMemo(
+    () => allCommunities.filter((c) => c.memberIds.includes(currentUserId)),
+    [allCommunities, currentUserId]
   );
   const createPost = useAppStore((s) => s.createPost);
 

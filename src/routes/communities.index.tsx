@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo } from "react";
 import { Plus } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import { CommunityCard } from "@/components/CommunityCard";
@@ -10,11 +11,15 @@ export const Route = createFileRoute("/communities/")({
 });
 
 function CommunitiesPage() {
-  const mine = useAppStore((s) =>
-    s.communities.filter((c) => c.memberIds.includes(s.currentUserId))
+  const communities = useAppStore((s) => s.communities);
+  const currentUserId = useAppStore((s) => s.currentUserId);
+  const mine = useMemo(
+    () => communities.filter((c) => c.memberIds.includes(currentUserId)),
+    [communities, currentUserId]
   );
-  const others = useAppStore((s) =>
-    s.communities.filter((c) => !c.memberIds.includes(s.currentUserId))
+  const others = useMemo(
+    () => communities.filter((c) => !c.memberIds.includes(currentUserId)),
+    [communities, currentUserId]
   );
 
   return (

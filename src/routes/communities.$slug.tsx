@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Users, Copy, Check } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useAppStore } from "@/store/useAppStore";
 import { Button } from "@/components/ui/button";
@@ -22,10 +22,19 @@ export const Route = createFileRoute("/communities/$slug")({
 
 function CommunityPage() {
   const { slug } = Route.useParams();
-  const community = useAppStore((s) => s.communities.find((c) => c.slug === slug));
+  const communities = useAppStore((s) => s.communities);
+  const community = useMemo(
+    () => communities.find((c) => c.slug === slug),
+    [communities, slug]
+  );
   const users = useAppStore((s) => s.users);
-  const posts = useAppStore((s) =>
-    [...s.posts].filter((p) => p.communityId === community?.id).sort((a, b) => b.createdAt - a.createdAt)
+  const allPosts = useAppStore((s) => s.posts);
+  const posts = useMemo(
+    () =>
+      [...allPosts]
+        .filter((p) => p.communityId === community?.id)
+        .sort((a, b) => b.createdAt - a.createdAt),
+    [allPosts, community?.id]
   );
   const currentUserId = useAppStore((s) => s.currentUserId);
   const join = useAppStore((s) => s.joinCommunity);

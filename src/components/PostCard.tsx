@@ -19,7 +19,11 @@ import type { Post } from "@/lib/mockData";
 export function PostCard({ post, showCommunity = true }: { post: Post; showCommunity?: boolean }) {
   const users = useAppStore((s) => s.users);
   const communities = useAppStore((s) => s.communities);
-  const comments = useAppStore((s) => s.comments.filter((c) => c.postId === post.id));
+  const allComments = useAppStore((s) => s.comments);
+  const comments = useMemo(
+    () => allComments.filter((c) => c.postId === post.id),
+    [allComments, post.id]
+  );
   const currentUserId = useAppStore((s) => s.currentUserId);
   const toggleLike = useAppStore((s) => s.toggleLike);
   const sharePost = useAppStore((s) => s.sharePost);
