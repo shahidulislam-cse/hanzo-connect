@@ -18,6 +18,8 @@ function HomePage() {
     if (!isAuthed) navigate({ to: "/login" });
   }, [isAuthed, navigate]);
 
+  // AppShell renders the guard — but we still bail out early to avoid
+  // rendering the feed for an unknown user.
   const currentUserId = useAppStore((s) => s.currentUserId);
   const communities = useAppStore((s) => s.communities);
   const allPosts = useAppStore((s) => s.posts);

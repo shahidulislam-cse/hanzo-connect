@@ -1,14 +1,18 @@
-import { createFileRoute } from "@tanstack/react-router";
+/**
+ * Settings — profile editing (avatar upload/remove/resize, name, username, bio)
+ * with a real Save action, plus theme toggle and a sign-out shortcut.
+ */
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore, useCurrentUser } from "@/store/useAppStore";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { AvatarUploader } from "@/components/AvatarUploader";
 
 export const Route = createFileRoute("/settings")({
   component: SettingsPage,
@@ -18,12 +22,39 @@ export const Route = createFileRoute("/settings")({
 function SettingsPage() {
   const user = useCurrentUser();
   const updateProfile = useAppStore((s) => s.updateProfile);
+  const logout = useAppStore((s) => s.logout);
   const theme = useAppStore((s) => s.theme);
   const toggleTheme = useAppStore((s) => s.toggleTheme);
+  const navigate = useNavigate();
 
-  const [name, setName] = useState(user.name);
-  const [bio, setBio] = useState(user.bio);
-  const [avatar, setAvatar] = useState(user.avatar);
+  const [name, setName] = useState(user?.name ?? "");
+  const [username, setUsername] = useState(user?.username ?? "");
+  const [bio, setBio] = useState(user?.bio ?? "");
+  const [avatar, setAvatar] = useState(user?.avatar ?? "");
+  const [saving, setSaving] = useState(false);
+
+  if (!user) return null;
+
+  const fallbackAvatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(user.id)}`;
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      toast.error("Name can't be empty");
+      return;
+    }
+    setSaving(true);
+    updateProfile({
+      name: name.trim(),
+      username: username.trim().toLowerCase().replace(/[^a-z0-9_]/g, "") || user.username,
+      bio: bio.trim(),
+      avatar,
+    });
+    setTimeout(() => {
+      setSaving(false);
+      toast.success("Profile saved ✨");
+    }, 250);
+  };
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 lg:px-8 lg:py-8">
@@ -34,33 +65,54 @@ function SettingsPage() {
 
       <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">
         <h2 className="mb-4 font-display text-lg font-bold">Profile</h2>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            updateProfile({ name, bio, avatar });
-            toast.success("Profile updated");
-          }}
-          className="space-y-4"
-        >
-          <div className="flex items-center gap-4">
-            <Avatar className="h-16 w-16">
-              <AvatarImage src={avatar} />
-              <AvatarFallback>{name[0]}</AvatarFallback>
-            </Avatar>
-            <div className="flex-1 space-y-1.5">
-              <Label htmlFor="avatar">Avatar URL</Label>
-              <Input id="avatar" value={avatar} onChange={(e) => setAvatar(e.target.value)} />
+        <form onSubmit={handleSave} className="space-y-5">
+          <AvatarUploader
+            value={avatar}
+            fallback={(name[0] ?? "U").toUpperCase()}
+            onChange={setAvatar}
+            onRemove={() => setAvatar(fallbackAvatar)}
+            className="h-24 w-24"
+          />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="name">Display name</Label>
+              <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="username">Username</Label>
+              <div className="flex">
+                <span className="inline-flex items-center rounded-l-md border border-r-0 border-input bg-muted px-3 text-sm text-muted-foreground">
+                  @
+                </span>
+                <Input
+                  id="username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="rounded-l-none"
+                />
+              </div>
             </div>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="name">Name</Label>
-            <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
+
           <div className="space-y-1.5">
             <Label htmlFor="bio">Bio</Label>
-            <Textarea id="bio" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} />
+            <Textarea
+              id="bio"
+              rows={3}
+              value={bio}
+              maxLength={160}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Tell people a bit about yourself…"
+            />
+            <p className="text-right text-xs text-muted-foreground">{bio.length}/160</p>
           </div>
-          <Button type="submit">Save changes</Button>
+
+          <div className="flex justify-end">
+            <Button type="submit" disabled={saving} className="gradient-brand text-white shadow-glow hover:opacity-90">
+              {saving ? "Saving…" : "Save changes"}
+            </Button>
+          </div>
         </form>
       </section>
 
@@ -82,6 +134,21 @@ function SettingsPage() {
           </div>
           <Switch checked={theme === "dark"} onCheckedChange={toggleTheme} />
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">
+        <h2 className="mb-3 font-display text-lg font-bold">Account</h2>
+        <Button
+          variant="outline"
+          className="gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          onClick={() => {
+            logout();
+            toast.success("Signed out");
+            navigate({ to: "/login" });
+          }}
+        >
+          <LogOut className="h-4 w-4" /> Sign out
+        </Button>
       </section>
     </div>
   );

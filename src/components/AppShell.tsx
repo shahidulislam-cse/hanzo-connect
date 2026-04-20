@@ -1,3 +1,7 @@
+/**
+ * AppShell — sidebar navigation, mobile top bar, theme toggle, logout.
+ * Also enforces the auth guard: unauthenticated users only see auth routes.
+ */
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
@@ -14,19 +18,21 @@ import {
   LogOut,
   Menu,
   X,
-  Zap,
   Calendar,
+  Bookmark,
 } from "lucide-react";
 import { useAppStore, useCurrentUser } from "@/store/useAppStore";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { HanzoLogo } from "@/components/HanzoLogo";
 
 const nav = [
   { to: "/", label: "Home", icon: Home },
   { to: "/explore", label: "Explore", icon: Compass },
   { to: "/communities", label: "Communities", icon: Users },
   { to: "/events", label: "Events", icon: Calendar },
+  { to: "/saved", label: "Saved", icon: Bookmark },
   { to: "/notifications", label: "Notifications", icon: Bell },
   { to: "/search", label: "Search", icon: Search },
   { to: "/profile", label: "Profile", icon: UserIcon },
@@ -52,7 +58,16 @@ export function AppShell() {
     setMobileOpen(false);
   }, [location.pathname]);
 
-  if (!isAuthed) {
+  // Auth guard: redirect protected routes to /login when signed out.
+  useEffect(() => {
+    const publicRoutes = ["/login", "/signup", "/forgot-password"];
+    const isPublic = publicRoutes.some((p) => location.pathname.startsWith(p));
+    if (!isAuthed && !isPublic) {
+      navigate({ to: "/login" });
+    }
+  }, [isAuthed, location.pathname, navigate]);
+
+  if (!isAuthed || !user) {
     return <Outlet />;
   }
 
@@ -68,9 +83,7 @@ export function AppShell() {
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
         <Link to="/" className="flex items-center gap-2 font-semibold">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg gradient-brand text-white shadow-glow">
-            <Zap className="h-4 w-4" />
-          </div>
+          <HanzoLogo className="h-7 w-7" />
           <span className="font-display text-base font-bold">
             Hanzo <span className="text-gradient">Connect</span>
           </span>
@@ -91,16 +104,14 @@ export function AppShell() {
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="flex h-16 items-center gap-2.5 px-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl gradient-brand text-white shadow-glow">
-            <Zap className="h-5 w-5" />
-          </div>
+        <Link to="/" className="flex h-16 items-center gap-2.5 px-6">
+          <HanzoLogo className="h-10 w-10" />
           <div className="font-display text-xl font-bold tracking-tight">
             Hanzo <span className="text-gradient">Connect</span>
           </div>
-        </div>
+        </Link>
 
-        <nav className="flex-1 space-y-1 px-3 pt-2">
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 pt-2">
           {nav.map((item) => {
             const Icon = item.icon;
             const active =
@@ -137,18 +148,21 @@ export function AppShell() {
             <Plus className="h-4 w-4" /> Create community
           </Button>
           <div className="flex items-center gap-3 rounded-xl p-2">
-            <Avatar className="h-9 w-9 ring-2 ring-primary/30">
-              <AvatarImage src={user.avatar} />
-              <AvatarFallback>{user.name[0]}</AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold">{user.name}</div>
-              <div className="truncate text-xs text-muted-foreground">@{user.username}</div>
-            </div>
+            <Link to="/profile" className="flex min-w-0 flex-1 items-center gap-3">
+              <Avatar className="h-9 w-9 ring-2 ring-primary/30">
+                <AvatarImage src={user.avatar} />
+                <AvatarFallback>{user.name[0]}</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold">{user.name}</div>
+                <div className="truncate text-xs text-muted-foreground">@{user.username}</div>
+              </div>
+            </Link>
             <button
               onClick={toggleTheme}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-sidebar-accent"
               aria-label="Toggle theme"
+              title="Toggle theme"
             >
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -159,6 +173,7 @@ export function AppShell() {
               }}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-sidebar-accent"
               aria-label="Sign out"
+              title="Sign out"
             >
               <LogOut className="h-4 w-4" />
             </button>

@@ -1,5 +1,8 @@
 /**
  * EventCard — displays a community event with a live countdown.
+ * Cards are uniformly sized (fixed cover height + flex column body) so they
+ * line up cleanly in any grid.
+ *
  * Project created by Shahidul Islam.
  */
 import { useEffect, useState } from "react";
@@ -42,46 +45,50 @@ export function EventCard({ event, showCommunity = true }: { event: CommunityEve
   const isLive = diff === 0;
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition hover:shadow-card">
+    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition hover:-translate-y-0.5 hover:shadow-card">
+      {/* Cover — fixed height for consistent card sizing */}
       <div
-        className="relative flex h-32 items-end p-4"
+        className="relative flex h-32 shrink-0 items-end p-4"
         style={{ background: event.cover }}
       >
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
         <span
           className={cn(
             "absolute right-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider backdrop-blur",
             isLive
-              ? "bg-red-500/90 text-white"
+              ? "bg-red-500/90 text-white animate-pulse"
               : "bg-background/80 text-foreground"
           )}
         >
           {isLive ? "● Live" : "Upcoming"}
         </span>
-        <h3 className="font-display text-xl font-bold leading-tight text-white drop-shadow">
+        <h3 className="relative line-clamp-2 font-display text-lg font-bold leading-tight text-white drop-shadow">
           {event.title}
         </h3>
       </div>
 
-      <div className="space-y-3 p-4">
+      <div className="flex flex-1 flex-col gap-3 p-4">
         {showCommunity && community && (
           <Link
             to="/communities/$slug"
             params={{ slug: community.slug }}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+            className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-primary hover:underline"
           >
             <span>{community.icon}</span> {community.name}
           </Link>
         )}
 
-        <p className="text-sm text-muted-foreground line-clamp-2">{event.description}</p>
+        <p className="line-clamp-2 min-h-[2.5rem] text-sm text-muted-foreground">
+          {event.description}
+        </p>
 
         <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
           <div className="inline-flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5" />
-            {format(event.startsAt, "MMM d, h:mm a")}
+            <Calendar className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{format(event.startsAt, "MMM d, h:mm a")}</span>
           </div>
           <div className="inline-flex items-center gap-1.5">
-            <MapPin className="h-3.5 w-3.5" />
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">{event.location}</span>
           </div>
         </div>
@@ -105,13 +112,16 @@ export function EventCard({ event, showCommunity = true }: { event: CommunityEve
           ))}
         </div>
 
-        <div className="flex items-center justify-between pt-1">
-          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <UsersIcon className="h-3.5 w-3.5" />
-            {event.attendeeIds.length} going
-            {host && <span className="ml-1">· hosted by {host.name.split(" ")[0]}</span>}
+        {/* Footer pinned to the bottom for uniform alignment */}
+        <div className="mt-auto flex items-center justify-between pt-1">
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <UsersIcon className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">
+              {event.attendeeIds.length} going
+              {host && ` · by ${host.name.split(" ")[0]}`}
+            </span>
           </span>
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             {isHost && (
               <Button
                 variant="ghost"
@@ -121,6 +131,7 @@ export function EventCard({ event, showCommunity = true }: { event: CommunityEve
                   deleteEvent(event.id);
                   toast.success("Event deleted");
                 }}
+                aria-label="Delete event"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
@@ -137,7 +148,7 @@ export function EventCard({ event, showCommunity = true }: { event: CommunityEve
                 toast.success(going ? "RSVP removed" : "You're going! 🎉");
               }}
             >
-              {going ? (<><Check className="h-3.5 w-3.5" /> Going</>) : "RSVP"}
+              {going ? (<><Check className="mr-1 h-3.5 w-3.5" /> Going</>) : "RSVP"}
             </Button>
           </div>
         </div>
