@@ -2,7 +2,11 @@
  * Hanzo Connect — Application Store (Zustand)
  * ----------------------------------------------------------------------------
  * Single source of truth for all client-side state. Persisted to localStorage
- * via `zustand/middleware`. No backend — everything is mock data.
+ * via `zustand/middleware`.
+ *
+ * Auth model: 100% frontend. Real-feeling accounts that persist across reloads
+ * via the same `localStorage` bucket. Each registered user has their own
+ * record in `users[]` (with a stored password). Login validates against it.
  *
  * Project created by Shahidul Islam.
  */
@@ -28,9 +32,14 @@ import {
   type User,
 } from "@/lib/mockData";
 
+// ---------- Auth result ----------
+
+export type AuthResult = { ok: true } | { ok: false; error: string };
+
 // ---------- State / Actions ----------
 
 type State = {
+  /** Currently signed-in user id. Empty string when logged out. */
   currentUserId: string;
   isAuthed: boolean;
   theme: "light" | "dark";
@@ -41,23 +50,33 @@ type State = {
   notifications: Notification[];
   events: CommunityEvent[];
   chatMessages: ChatMessage[];
+  /** Per-user saved post bookmarks. Keyed by userId → array of postIds. */
+  savedPostsByUser: Record<string, string[]>;
 };
 
 type Actions = {
-  // Auth + theme
-  login: () => void;
+  // Auth
+  signup: (data: { name: string; email: string; password: string }) => AuthResult;
+  loginWithEmail: (email: string, password: string) => AuthResult;
+  /** Sign in (or sign up) a demo Google user. Frontend-only convenience. */
+  loginWithGoogle: () => AuthResult;
   logout: () => void;
+  /** Reset password for a registered email. Returns ok if user exists. */
+  resetPassword: (email: string, newPassword: string) => AuthResult;
+
+  // Theme
   toggleTheme: () => void;
 
   // Profile
-  updateProfile: (patch: Partial<Pick<User, "name" | "bio" | "avatar">>) => void;
+  updateProfile: (
+    patch: Partial<Pick<User, "name" | "username" | "bio" | "avatar">>
+  ) => void;
+
+  // Saved posts
+  toggleSavePost: (postId: string) => void;
+  isPostSaved: (postId: string) => boolean;
 
   // Community membership
-  /**
-   * Request to join a community. Public communities approve instantly,
-   * private communities place the user into the pending list.
-   * Returns the resulting state for UI feedback.
-   */
   requestJoin: (id: string) => "joined" | "pending" | "already_member";
   approveJoin: (communityId: string, userId: string) => void;
   rejectJoin: (communityId: string, userId: string) => void;
@@ -72,7 +91,7 @@ type Actions = {
     privacy: "public" | "private";
     coverImage?: string;
   }) => string;
-  updateCommunityCover: (id: string, coverImage: string) => void;
+  updateCommunityCover: (id: string, coverImage: string | undefined) => void;
 
   // Posts
   createPost: (data: { communityId: string; content: string; image?: string; video?: string }) => void;
@@ -106,13 +125,26 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const slugify = (s: string) =>
   s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+/** Pseudo-hash for stored passwords. Frontend-only — NOT real security. */
+const hashPw = (pw: string) => {
+  let h = 5381;
+  for (let i = 0; i < pw.length; i++) h = ((h << 5) + h) ^ pw.charCodeAt(i);
+  return `h${(h >>> 0).toString(36)}`;
+};
+
+const usernameFromEmail = (email: string) =>
+  email.split("@")[0]?.replace(/[^a-z0-9]/gi, "").toLowerCase() || `user${uid()}`;
+
+const avatarSeed = (seed: string) =>
+  `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(seed)}`;
+
 // ---------- Store ----------
 
 export const useAppStore = create<State & Actions>()(
   persist(
     (set, get) => ({
-      // Initial state
-      currentUserId: CURRENT_USER_ID,
+      // Initial state — seed with mock data so the app feels alive on first load.
+      currentUserId: "",
       isAuthed: false,
       theme: "light",
       users: initialUsers,
@@ -122,10 +154,88 @@ export const useAppStore = create<State & Actions>()(
       notifications: initialNotifications,
       events: initialEvents,
       chatMessages: initialChatMessages,
+      savedPostsByUser: {},
 
-      // ---------- Auth + theme ----------
-      login: () => set({ isAuthed: true }),
-      logout: () => set({ isAuthed: false }),
+      // ---------- Auth ----------
+      signup: ({ name, email, password }) => {
+        const trimmedEmail = email.trim().toLowerCase();
+        if (!name.trim()) return { ok: false, error: "Please enter your name." };
+        if (!trimmedEmail.includes("@")) return { ok: false, error: "Enter a valid email." };
+        if (password.length < 6) return { ok: false, error: "Password must be at least 6 characters." };
+        const exists = get().users.some((u) => u.email?.toLowerCase() === trimmedEmail);
+        if (exists) return { ok: false, error: "An account with this email already exists." };
+
+        const id = `u_${uid()}`;
+        const newUser: User = {
+          id,
+          name: name.trim(),
+          username: usernameFromEmail(trimmedEmail),
+          email: trimmedEmail,
+          passwordHash: hashPw(password),
+          avatar: avatarSeed(trimmedEmail),
+          bio: "Hello! I just joined Hanzo Connect ✨",
+        };
+        set((s) => ({
+          users: [...s.users, newUser],
+          currentUserId: id,
+          isAuthed: true,
+        }));
+        return { ok: true };
+      },
+
+      loginWithEmail: (email, password) => {
+        const trimmedEmail = email.trim().toLowerCase();
+        const user = get().users.find((u) => u.email?.toLowerCase() === trimmedEmail);
+        if (!user) return { ok: false, error: "No account found for that email." };
+        // Demo seed users have no passwordHash — accept any password to keep things smooth.
+        if (user.passwordHash && user.passwordHash !== hashPw(password)) {
+          return { ok: false, error: "Wrong password. Try again." };
+        }
+        set({ currentUserId: user.id, isAuthed: true });
+        return { ok: true };
+      },
+
+      loginWithGoogle: () => {
+        // Frontend-only demo: create or reuse a Google demo account.
+        const email = "demo.google@hanzo.app";
+        const existing = get().users.find((u) => u.email === email);
+        if (existing) {
+          set({ currentUserId: existing.id, isAuthed: true });
+          return { ok: true };
+        }
+        const id = `u_${uid()}`;
+        const newUser: User = {
+          id,
+          name: "Google Demo User",
+          username: "googledemo",
+          email,
+          avatar: avatarSeed("google-demo"),
+          bio: "Signed in with Google (demo).",
+        };
+        set((s) => ({
+          users: [...s.users, newUser],
+          currentUserId: id,
+          isAuthed: true,
+        }));
+        return { ok: true };
+      },
+
+      logout: () => set({ isAuthed: false, currentUserId: "" }),
+
+      resetPassword: (email, newPassword) => {
+        const trimmedEmail = email.trim().toLowerCase();
+        if (newPassword.length < 6) return { ok: false, error: "Password must be at least 6 characters." };
+        const idx = get().users.findIndex((u) => u.email?.toLowerCase() === trimmedEmail);
+        if (idx === -1) return { ok: false, error: "No account found for that email." };
+        set((s) => ({
+          users: s.users.map((u, i) =>
+            i === idx ? { ...u, passwordHash: hashPw(newPassword) } : u
+          ),
+        }));
+        return { ok: true };
+      },
+
+      // ---------- Theme ----------
       toggleTheme: () => {
         const next = get().theme === "light" ? "dark" : "light";
         set({ theme: next });
@@ -139,6 +249,21 @@ export const useAppStore = create<State & Actions>()(
         set((s) => ({
           users: s.users.map((u) => (u.id === s.currentUserId ? { ...u, ...patch } : u)),
         })),
+
+      // ---------- Saved posts ----------
+      toggleSavePost: (postId) =>
+        set((s) => {
+          const me = s.currentUserId;
+          const existing = s.savedPostsByUser[me] ?? [];
+          const next = existing.includes(postId)
+            ? existing.filter((id) => id !== postId)
+            : [postId, ...existing];
+          return { savedPostsByUser: { ...s.savedPostsByUser, [me]: next } };
+        }),
+      isPostSaved: (postId) => {
+        const s = get();
+        return (s.savedPostsByUser[s.currentUserId] ?? []).includes(postId);
+      },
 
       // ---------- Community membership ----------
       requestJoin: (id) => {
@@ -359,8 +484,9 @@ export const useAppStore = create<State & Actions>()(
     }),
     {
       name: "hanzo-connect",
-      version: 2,
+      version: 3,
       partialize: (s) => ({
+        currentUserId: s.currentUserId,
         isAuthed: s.isAuthed,
         theme: s.theme,
         users: s.users,
@@ -370,13 +496,17 @@ export const useAppStore = create<State & Actions>()(
         notifications: s.notifications,
         events: s.events,
         chatMessages: s.chatMessages,
+        savedPostsByUser: s.savedPostsByUser,
       }),
     }
   )
 );
 
-/** Convenience hook to access the currently signed-in user. */
+/**
+ * Convenience hook to access the currently signed-in user.
+ * Returns `undefined` when no one is signed in (e.g. on auth pages).
+ */
 export const useCurrentUser = () => {
   const userId = useAppStore((s) => s.currentUserId);
-  return useAppStore((s) => s.users.find((u) => u.id === userId)!);
+  return useAppStore((s) => s.users.find((u) => u.id === userId));
 };

@@ -1,10 +1,15 @@
+/**
+ * Sign-in page. Validates credentials against the persisted user store.
+ */
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import { useAppStore } from "@/store/useAppStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { HanzoLogo, HanzoWordmark } from "@/components/HanzoLogo";
+import { GoogleIcon } from "@/components/GoogleIcon";
 
 export const Route = createFileRoute("/login")({
   component: LoginPage,
@@ -13,25 +18,35 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const isAuthed = useAppStore((s) => s.isAuthed);
-  const login = useAppStore((s) => s.login);
+  const loginWithEmail = useAppStore((s) => s.loginWithEmail);
+  const loginWithGoogle = useAppStore((s) => s.loginWithGoogle);
   const navigate = useNavigate();
+
+  const [email, setEmail] = useState("alex@hearth.app");
+  const [password, setPassword] = useState("password");
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isAuthed) navigate({ to: "/" });
   }, [isAuthed, navigate]);
 
-  const [email, setEmail] = useState("alex@hearth.app");
-  const [password, setPassword] = useState("password");
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const result = loginWithEmail(email, password);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    toast.success("Welcome back!");
+    navigate({ to: "/" });
+  };
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
+      {/* Branded panel */}
       <div className="hidden bg-gradient-to-br from-primary via-primary-glow to-primary p-12 text-primary-foreground lg:flex lg:flex-col lg:justify-between">
-        <div className="flex items-center gap-2 font-display text-xl font-bold">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-foreground/15 backdrop-blur">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          Hanzo Connect
-        </div>
+        <HanzoWordmark size="md" />
         <div className="space-y-4">
           <h1 className="font-display text-4xl font-bold leading-tight">
             Find your people.
@@ -39,17 +54,24 @@ function LoginPage() {
             Build something together.
           </h1>
           <p className="max-w-md text-primary-foreground/80">
-            Hanzo Connect is a vibrant home for the communities you
-            actually care about.
+            Hanzo Connect is a vibrant home for the communities you actually care about.
           </p>
         </div>
         <div className="text-sm text-primary-foreground/70">
-          © {new Date().getFullYear()} Hanzo Connect · Demo experience
+          © {new Date().getFullYear()} Hanzo Connect · Crafted by Shahidul Islam
         </div>
       </div>
 
+      {/* Form panel */}
       <div className="flex items-center justify-center p-6 sm:p-12">
         <div className="w-full max-w-sm space-y-6">
+          <div className="flex items-center gap-2 lg:hidden">
+            <HanzoLogo className="h-9 w-9" />
+            <span className="font-display text-lg font-bold">
+              Hanzo <span className="text-gradient">Connect</span>
+            </span>
+          </div>
+
           <div>
             <h2 className="font-display text-2xl font-bold">Welcome back</h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -59,10 +81,13 @@ function LoginPage() {
 
           <Button
             variant="outline"
-            className="w-full gap-2"
+            className="w-full gap-2.5"
             onClick={() => {
-              login();
-              navigate({ to: "/" });
+              const r = loginWithGoogle();
+              if (r.ok) {
+                toast.success("Signed in with Google");
+                navigate({ to: "/" });
+              }
             }}
           >
             <GoogleIcon /> Continue with Google
@@ -72,17 +97,15 @@ function LoginPage() {
             <div className="h-px flex-1 bg-border" /> OR <div className="h-px flex-1 bg-border" />
           </div>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              login();
-              navigate({ to: "/" });
-            }}
-            className="space-y-4"
-          >
+          <form onSubmit={submit} className="space-y-4">
+            {error && (
+              <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
@@ -94,11 +117,13 @@ function LoginPage() {
               <Input
                 id="password"
                 type="password"
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                required
               />
             </div>
-            <Button type="submit" className="w-full">
+            <Button type="submit" className="w-full gradient-brand text-white shadow-glow hover:opacity-90">
               Sign in
             </Button>
           </form>
@@ -112,16 +137,5 @@ function LoginPage() {
         </div>
       </div>
     </div>
-  );
-}
-
-function GoogleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4">
-      <path
-        fill="#EA4335"
-        d="M12 10.2v3.9h5.5c-.2 1.4-1.6 4.2-5.5 4.2-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.9 1.5l2.6-2.6C16.9 3.4 14.7 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"
-      />
-    </svg>
   );
 }

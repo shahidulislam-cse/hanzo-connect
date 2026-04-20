@@ -69,6 +69,8 @@ export function ComposePost({ defaultCommunityId }: { defaultCommunityId?: strin
     toast.success("Post shared");
   };
 
+  if (!user) return null;
+
   if (communities.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground shadow-soft">

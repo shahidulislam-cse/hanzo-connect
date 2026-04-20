@@ -44,7 +44,11 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
   const [editText, setEditText] = useState(post.content);
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editingCommentText, setEditingCommentText] = useState("");
-  const [saved, setSaved] = useState(false);
+
+  // Persistent saved state — backed by `savedPostsByUser` in the store.
+  const savedMap = useAppStore((s) => s.savedPostsByUser);
+  const toggleSavePost = useAppStore((s) => s.toggleSavePost);
+  const saved = (savedMap[currentUserId] ?? []).includes(post.id);
 
   if (!author) return null;
 
@@ -144,15 +148,20 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
         )}
       </div>
 
+      {/* Uniform 16:9 media frame so all post cards look consistent */}
       {post.image && !editing && (
-        <div className="mt-3 overflow-hidden rounded-xl border border-border">
-          <img src={post.image} alt="" className="h-auto w-full object-cover" />
+        <div className="mt-3 overflow-hidden rounded-xl border border-border bg-muted">
+          <div className="aspect-[16/9] w-full">
+            <img src={post.image} alt="" className="h-full w-full object-cover" loading="lazy" />
+          </div>
         </div>
       )}
 
       {post.video && !editing && (
         <div className="mt-3 overflow-hidden rounded-xl border border-border bg-black">
-          <video src={post.video} controls className="h-auto w-full" />
+          <div className="aspect-[16/9] w-full">
+            <video src={post.video} controls className="h-full w-full object-cover" />
+          </div>
         </div>
       )}
 
@@ -190,11 +199,12 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
           variant="ghost"
           size="icon"
           onClick={() => {
-            setSaved((s) => !s);
+            toggleSavePost(post.id);
             toast.success(saved ? "Removed from saved" : "Saved");
           }}
           className={cn("h-9 w-9 rounded-full", saved && "text-primary")}
-          aria-label="Save"
+          aria-label="Save post"
+          title={saved ? "Remove from saved" : "Save for later"}
         >
           <Bookmark className={cn("h-4 w-4", saved && "fill-current")} />
         </Button>
