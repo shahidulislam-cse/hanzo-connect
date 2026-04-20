@@ -1,141 +1,99 @@
-# Hanzo Connect
+<div align="center">
 
-> A modern, frontend-only community engagement platform built with React, TanStack Start and Tailwind v4.
-> **Project created by Shahidul Islam.**
+# 🌐 Hanzo Connect
 
-Hanzo Connect is a beautifully designed, fully interactive community app that lets users join groups, post updates with media, attend live events, chat with members, and manage roles & permissions — all without a backend. Every piece of state lives in the browser via Zustand + `localStorage`, making it perfect for client demos, UI validation, or a startup pitch MVP.
+**A modern, fully-interactive Community Engagement Platform — built frontend-first with persistent local accounts, rich media posts, group chat, events with live countdowns, and beautiful dark/light themes.**
+
+_Project created by **Shahidul Islam**._
+
+[![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](https://react.dev/)
+[![TanStack Start](https://img.shields.io/badge/TanStack_Start-v1-FF4154)](https://tanstack.com/start)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+
+</div>
 
 ---
 
 ## ✨ Features
 
-### 👥 Communities
-- Create **public** or **private** communities
-- Upload a **cover photo** (auto-resized to 16:9, max 1200 px wide)
-- **Join requests**: public groups join instantly; private groups require admin approval
-- **Leave confirmation** dialog — no accidental exits
-- **Member roles**: Owner, Admin, Moderator, Member (with color-coded badges)
-- Admin **approve / reject** widget for pending requests
-- Shareable invite link with one-click copy
+| Area              | Highlights                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| **Auth**          | Real localStorage-backed sign up / sign in / sign out, forgot-password reset, Google demo  |
+| **Profile**       | Upload + auto-resize avatar, edit name/username/bio, working **Save** button, live stats   |
+| **Communities**   | Public & Private privacy, **Join requests + admin approval**, roles (Owner/Admin/Mod/Member)|
+| **Posts**         | Photo + video upload, edit, delete, like, comment, share, **persistent save**              |
+| **Per-community** | Posts are scoped to their community — feeds never bleed across groups                       |
+| **Events**        | Create events with **live d/h/m/s countdown**, RSVP, uniform card sizing                    |
+| **Chat**          | Per-community group chat with auto-scroll & message deletion                                |
+| **Notifications** | Smooth, **clickable** notifications that expand and route to the related post/community     |
+| **Saved**         | Dedicated `/saved` page — bookmark posts, persists across reloads                           |
+| **Theming**       | Polished light **and** dark themes via OKLCH design tokens                                  |
+| **Branding**      | Custom **Hanzo Connect** SVG logo + official Google "G" on auth buttons                     |
 
-### 📰 Posts
-- Compose with text, **photo upload**, **video upload**, and emoji picker
-- Like ❤️, comment 💬, and **share** (Web Share API + clipboard fallback)
-- Edit / delete your own posts and comments
-- Save posts to read later
-
-### 📅 Events
-- Dedicated `/events` page with grouping ("Your communities" + "Discover")
-- Live **countdown timer** (days / hours / minutes / seconds)
-- RSVP toggle, host-only delete
-- Cover gradient picker, location, date & time
-
-### 💬 Chat
-- Per-community **group chat** with WhatsApp-style bubble UI
-- Auto-scroll on new messages
-- Members can delete their own messages
-- Non-members see a "Join to chat" prompt
-
-### 🎨 Design
-- Custom design system with **OKLCH** color tokens
-- Two-font pairing (Plus Jakarta Sans + Space Grotesk Display)
-- Gradient brand identity, soft shadows, generous radii
-- Polished **dark mode** that's actually dark
-
-### 🔐 Mock Auth
-- Login, Signup, Forgot Password, Google button (UI only)
-- Profile editor
+> 💡 No backend, no database, no API calls. Every byte of state lives in the browser via `localStorage` + Zustand.
 
 ---
 
-## 🛠 Tech Stack
+## 🚀 Tech stack
 
-| Layer | Tool |
-|-------|------|
-| Framework | React 19 + TanStack Start |
-| Routing | TanStack Router (file-based) |
-| State | Zustand (with `persist` middleware) |
-| Styling | Tailwind CSS v4 (CSS-first config) |
-| UI Primitives | shadcn/ui + Radix |
-| Icons | lucide-react |
-| Toasts | sonner |
-| Date utils | date-fns |
-| Build | Vite 7 |
+- **Framework**: TanStack Start v1 (React 19 + Vite 7)
+- **Styling**: Tailwind CSS v4 with semantic OKLCH design tokens
+- **State**: Zustand with `persist` middleware
+- **UI**: shadcn/ui + Radix UI + lucide-react icons
+- **Image handling**: in-browser canvas resize (`src/lib/imageResize.ts`)
 
 ---
 
-## 🚀 Getting Started
+## 🧭 Quick start
 
 ```bash
-# install
-bun install        # or npm install / pnpm install
-
-# develop
-bun run dev        # http://localhost:5173
-
-# build
+bun install
+bun dev          # → http://localhost:8080
 bun run build
-bun run start
 ```
+
+### Demo accounts (any password works)
+
+| Email                | Notes                      |
+| -------------------- | -------------------------- |
+| `alex@hearth.app`    | Designer · multi-community |
+| `priya@hearth.app`   | Developer                  |
+| `marcus@hearth.app`  | Indie hacker               |
+
+Or just hit **Create account** — your real persisted profile is one click away.
 
 ---
 
-## 🗂 Project Structure
+## 🗂️ Project structure
 
 ```
 src/
-├── components/        Reusable UI building blocks
-│   ├── ui/            shadcn/ui primitives
-│   ├── AppShell.tsx   Sidebar + layout
-│   ├── ChatWindow.tsx Per-community chat
-│   ├── CommunityCard.tsx
-│   ├── ComposePost.tsx
-│   ├── CreateEventDialog.tsx
-│   ├── EventCard.tsx  Card with live countdown
-│   ├── JoinRequestManager.tsx
-│   ├── LeaveCommunityDialog.tsx
-│   └── PostCard.tsx
+├── components/         # AppShell, PostCard, EventCard, ChatWindow,
+│                       # AvatarUploader, HanzoLogo, GoogleIcon, …
 ├── lib/
-│   ├── imageResize.ts Canvas-based image resize/crop
-│   ├── mockData.ts    Seeded users, communities, posts...
-│   └── utils.ts
-├── routes/            File-based routing
-│   ├── __root.tsx
-│   ├── index.tsx
-│   ├── explore.tsx
-│   ├── events.tsx
-│   ├── communities.index.tsx
-│   ├── communities.new.tsx
-│   ├── communities.$slug.tsx
-│   └── ...auth + profile + settings
-├── store/
-│   └── useAppStore.ts Zustand store + persisted slices
-└── styles.css         Tailwind v4 + design tokens
+│   ├── mockData.ts     # Seed data + entity types
+│   └── imageResize.ts  # Canvas crop & resize for avatars/covers
+├── routes/             # File-based routing (TanStack Router)
+├── store/useAppStore.ts# Zustand store — single source of truth
+└── styles.css          # Tailwind v4 + OKLCH design tokens
 ```
 
 ---
 
-## 🧠 State Model
+## 🔐 About "real accounts"
 
-All entities are typed in `src/lib/mockData.ts`:
-`User`, `Community`, `Membership`, `Role`, `Post`, `Comment`,
-`Notification`, `CommunityEvent`, `ChatMessage`.
+Hanzo Connect runs entirely in the browser, so accounts are persisted to your device's `localStorage`:
 
-The store is namespaced by concern (auth, profile, communities, posts,
-comments, events, chat, notifications) and persists everything except the
-`currentUserId` to `localStorage` under the key `hanzo-connect`.
+- Signup creates a real, stored user record (with a pseudo-hashed password).
+- Login validates against that record.
+- Forgot-password lets a known email set a new password directly.
+- The Google button creates a one-click demo session — not real OAuth.
 
----
-
-## 🚦 Constraints (Frontend-only MVP)
-
-- ❌ No backend, no database, no API calls
-- ✅ Everything works offline after first load
-- ✅ Fully responsive (mobile sidebar, adaptive grids)
-- ✅ Production-ready UI quality
+Clear your browser storage to start fresh.
 
 ---
 
-## 📜 License
+## 🙌 Credits
 
-MIT — built with ❤️ by **Shahidul Islam**.
+Designed and built by **Shahidul Islam** with the Lovable platform.
