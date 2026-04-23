@@ -36,11 +36,19 @@ export function ComposePost({ defaultCommunityId }: { defaultCommunityId?: strin
 
   const handleFile = (file: File | undefined, kind: "image" | "video") => {
     if (!file) return;
-    if (file.size > 25 * 1024 * 1024) {
-      toast.error("File too large (max 25MB)");
+    const expectedPrefix = kind === "image" ? "image/" : "video/";
+    if (!file.type.startsWith(expectedPrefix)) {
+      toast.error(`Please choose a ${kind} file`);
+      return;
+    }
+    // Attachments persist as data URLs in localStorage (~5MB budget).
+    // Cap at 4MB so persistence doesn't silently break on the next reload.
+    if (file.size > 4 * 1024 * 1024) {
+      toast.error(`${kind === "image" ? "Image" : "Video"} too large (max 4MB)`);
       return;
     }
     const reader = new FileReader();
+    reader.onerror = () => toast.error("Could not read file");
     reader.onload = () => {
       const url = reader.result as string;
       if (kind === "image") {
