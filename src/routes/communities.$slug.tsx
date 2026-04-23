@@ -108,18 +108,43 @@ function CommunityPage() {
 
   const handleCoverUpload = async (file?: File) => {
     if (!file || !canManage) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please choose an image file");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Image too large (max 10MB)");
+      return;
+    }
     try {
       const resized = await resizeImage(file, { maxWidth: 1600, aspect: 16 / 6 });
-      updateCover(community.id, resized);
-      toast.success("Cover updated");
+      try {
+        updateCover(community.id, resized);
+        toast.success("Cover updated");
+      } catch {
+        // Persist write failed (likely localStorage quota). Roll back.
+        updateCover(community.id, community.coverImage);
+        toast.error("Storage full — try a smaller image");
+      }
     } catch {
       toast.error("Could not process image");
     }
   };
 
+  // Layer a fallback gradient behind any uploaded image so a broken/missing
+  // data URL still renders a pleasant color instead of a blank cover.
+  const fallbackGradient =
+    community.cover ||
+    "linear-gradient(135deg, oklch(0.72 0.18 280), oklch(0.66 0.22 320))";
   const coverStyle = community.coverImage
-    ? { backgroundImage: `url(${community.coverImage})`, backgroundSize: "cover", backgroundPosition: "center" }
-    : { background: community.cover };
+    ? {
+        backgroundColor: "transparent",
+        backgroundImage: `url(${community.coverImage}), ${fallbackGradient}`,
+        backgroundSize: "cover, cover",
+        backgroundPosition: "center, center",
+        backgroundRepeat: "no-repeat, no-repeat",
+      }
+    : { background: fallbackGradient };
 
   return (
     <div>

@@ -23,36 +23,46 @@ export function CommunityCard({ community }: { community: Community }) {
     else if (result === "pending") toast.info("Request sent — awaiting approval");
   };
 
+  // Fallback gradient when neither uploaded photo nor seeded gradient exist
+  // (e.g. legacy community records). Keeps the cover area from rendering blank.
+  const fallbackCover =
+    "linear-gradient(135deg, oklch(0.72 0.18 280), oklch(0.66 0.22 320))";
+
   return (
-    <div className="group overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition hover:-translate-y-0.5 hover:shadow-card">
+    <div className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition hover:-translate-y-0.5 hover:shadow-card">
       <div
         className="aspect-[16/9] w-full bg-cover bg-center"
         style={
           community.coverImage
-            ? { backgroundImage: `url(${community.coverImage})` }
-            : { background: community.cover }
+            ? {
+                backgroundImage: `url(${community.coverImage})`,
+                backgroundColor: "transparent",
+              }
+            : { background: community.cover || fallbackCover }
         }
       />
-      <div className="p-4">
-        <div className="-mt-10 mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border-4 border-card bg-card text-2xl shadow-soft">
-          {community.icon}
+      <div className="flex flex-1 flex-col p-4">
+        <div className="-mt-10 mb-3 flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-4 border-card bg-card text-2xl shadow-soft">
+          {community.icon || "✨"}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Link
             to="/communities/$slug"
             params={{ slug: community.slug }}
-            className="block text-base font-semibold hover:text-primary"
+            className="block min-w-0 truncate text-base font-semibold hover:text-primary"
           >
             {community.name}
           </Link>
           {community.privacy === "private" && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
               <Lock className="h-2.5 w-2.5" /> Private
             </span>
           )}
         </div>
-        <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{community.description}</p>
-        <div className="mt-3 flex items-center justify-between">
+        <p className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm text-muted-foreground">
+          {community.description}
+        </p>
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <Users className="h-3.5 w-3.5" />
             {community.memberIds.length} members
