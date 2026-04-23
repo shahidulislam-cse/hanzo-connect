@@ -150,21 +150,50 @@ function CommunityPage() {
     <div>
       {/* Cover */}
       <div className="relative h-44 sm:h-56 md:h-64" style={coverStyle}>
-        <div className="absolute inset-0 bg-gradient-to-t from-background/40 to-transparent" />
+        {/* Soft bottom-only fade so the upload button stays crisp at the top */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-background/50 to-transparent" />
+
         {canManage && (
           <>
+            {/* Always-visible upload button. z-20 keeps it above the fade and
+                above the negative-margin header below the cover. */}
             <button
+              type="button"
               onClick={() => coverInput.current?.click()}
-              className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-full bg-background/80 px-3 py-1.5 text-xs font-medium backdrop-blur transition hover:bg-background"
+              className="absolute right-4 top-4 z-20 inline-flex items-center gap-2 rounded-full bg-background/95 px-3.5 py-2 text-xs font-semibold text-foreground shadow-card ring-1 ring-border backdrop-blur transition hover:bg-background hover:scale-[1.03]"
             >
-              <ImagePlus className="h-3.5 w-3.5" /> Change cover
+              <ImagePlus className="h-4 w-4" />
+              {community.coverImage ? "Change cover" : "Upload cover photo"}
             </button>
+
+            {/* Big centered call-to-action when there is no uploaded photo yet,
+                so the action is impossible to miss. */}
+            {!community.coverImage && (
+              <button
+                type="button"
+                onClick={() => coverInput.current?.click()}
+                className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 text-white/90 transition hover:bg-black/10"
+                aria-label="Upload cover photo"
+              >
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-background/90 text-foreground shadow-card">
+                  <ImagePlus className="h-5 w-5" />
+                </div>
+                <span className="rounded-full bg-background/80 px-3 py-1 text-xs font-medium text-foreground backdrop-blur">
+                  Click anywhere to upload a cover photo
+                </span>
+              </button>
+            )}
+
             <input
               ref={coverInput}
               type="file"
               accept="image/*"
               className="hidden"
-              onChange={(e) => handleCoverUpload(e.target.files?.[0])}
+              onChange={(e) => {
+                handleCoverUpload(e.target.files?.[0]);
+                // Reset so picking the same file again still triggers onChange
+                if (e.target) e.target.value = "";
+              }}
             />
           </>
         )}
