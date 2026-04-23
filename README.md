@@ -20,9 +20,9 @@ _Project created by **Shahidul Islam**._
 | Area              | Highlights                                                                                  |
 | ----------------- | ------------------------------------------------------------------------------------------- |
 | **Auth**          | Real localStorage-backed sign up / sign in / sign out, forgot-password reset, Google demo  |
-| **Profile**       | Upload + auto-resize avatar, edit name/username/bio, working **Save** button, live stats   |
+| **Profile**       | Upload + auto-resize avatar & cover photo, edit name/username/bio, live stats              |
 | **Communities**   | Public & Private privacy, **Join requests + admin approval**, roles (Owner/Admin/Mod/Member)|
-| **Posts**         | Photo + video upload, edit, delete, like, comment, share, **persistent save**              |
+| **Posts**         | Photo + video upload, direct inline edit & delete, like, comment, share, **persistent save**|
 | **Per-community** | Posts are scoped to their community — feeds never bleed across groups                       |
 | **Events**        | Create events with **live d/h/m/s countdown**, RSVP, uniform card sizing                    |
 | **Chat**          | Per-community group chat with auto-scroll & message deletion                                |

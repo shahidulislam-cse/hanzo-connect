@@ -3,9 +3,11 @@
  * the posts they've authored. Fully dynamic from store state.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
-import { Bookmark, MessageCircle, Heart } from "lucide-react";
+import { useMemo, useRef } from "react";
+import { Bookmark, MessageCircle, Heart, ImagePlus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { useAppStore, useCurrentUser } from "@/store/useAppStore";
+import { resizeImage } from "@/lib/imageResize";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { PostCard } from "@/components/PostCard";
@@ -21,6 +23,43 @@ function ProfilePage() {
   const posts = useAppStore((s) => s.posts);
   const comments = useAppStore((s) => s.comments);
   const currentUserId = useAppStore((s) => s.currentUserId);
+  const updateProfile = useAppStore((s) => s.updateProfile);
+
+  const coverInput = useRef<HTMLInputElement>(null);
+
+  const handleCoverUpload = async (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please choose an image file");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Image too large (max 10MB)");
+      return;
+    }
+    try {
+      const resized = await resizeImage(file, { maxWidth: 1600, aspect: 16 / 9 });
+      try {
+        updateProfile({ coverImage: resized });
+        toast.success("Cover updated");
+      } catch {
+        updateProfile({ coverImage: user?.coverImage });
+        toast.error("Storage full — try a smaller image");
+      }
+    } catch {
+      toast.error("Could not process image");
+    }
+  };
+
+  const handleCoverRemove = () => {
+    if (!user?.coverImage) return;
+    try {
+      updateProfile({ coverImage: undefined });
+      toast.success("Cover removed");
+    } catch {
+      toast.error("Could not remove cover");
+    }
+  };
 
   const myCommunities = useMemo(
     () => communities.filter((c) => c.memberIds.includes(currentUserId)),
@@ -47,7 +86,50 @@ function ProfilePage() {
     <div className="mx-auto max-w-3xl px-4 py-6 lg:px-8 lg:py-8">
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
         {/* Header banner */}
-        <div className="h-28 gradient-brand" />
+        <div className="relative h-32 sm:h-48 overflow-hidden bg-muted">
+          {user.coverImage ? (
+            <img
+              src={user.coverImage}
+              alt={`${user.name} cover`}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            <div className="absolute inset-0 h-full w-full gradient-brand" />
+          )}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/5 via-transparent to-black/20" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-background/50 to-transparent" />
+          
+          <div className="absolute right-4 top-4 z-20 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => coverInput.current?.click()}
+              className="inline-flex items-center gap-2 rounded-full bg-background/95 px-3.5 py-2 text-xs font-semibold text-foreground shadow-card ring-1 ring-border backdrop-blur transition hover:bg-background hover:scale-[1.03]"
+            >
+              <ImagePlus className="h-4 w-4" />
+              {user.coverImage ? "Change cover" : "Upload cover photo"}
+            </button>
+            {user.coverImage && (
+              <button
+                type="button"
+                onClick={handleCoverRemove}
+                className="inline-flex items-center gap-2 rounded-full bg-background/95 px-3.5 py-2 text-xs font-semibold text-foreground shadow-card ring-1 ring-border backdrop-blur transition hover:bg-background hover:scale-[1.03]"
+              >
+                <Trash2 className="h-4 w-4" />
+                Remove
+              </button>
+            )}
+          </div>
+          <input
+            ref={coverInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              handleCoverUpload(e.target.files?.[0]);
+              if (e.target) e.target.value = "";
+            }}
+          />
+        </div>
         <div className="p-6 pt-0">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="-mt-12 flex items-end gap-4">

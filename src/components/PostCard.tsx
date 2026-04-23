@@ -1,9 +1,21 @@
 import { formatDistanceToNow } from "date-fns";
-import { Heart, MessageCircle, MoreHorizontal, Pencil, Trash2, Share2, Bookmark } from "lucide-react";
-import { useMemo, useState } from "react";
+import {
+  Heart,
+  MessageCircle,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+  Share2,
+  Bookmark,
+  ImagePlus,
+  Video,
+  X,
+} from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useAppStore } from "@/store/useAppStore";
+import { resizeImage } from "@/lib/imageResize";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,7 +34,7 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
   const allComments = useAppStore((s) => s.comments);
   const comments = useMemo(
     () => allComments.filter((c) => c.postId === post.id),
-    [allComments, post.id]
+    [allComments, post.id],
   );
   const currentUserId = useAppStore((s) => s.currentUserId);
   const toggleLike = useAppStore((s) => s.toggleLike);
@@ -42,8 +54,12 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
   const [commentText, setCommentText] = useState("");
   const [editing, setEditing] = useState(false);
   const [editText, setEditText] = useState(post.content);
+  const [editImage, setEditImage] = useState<string | undefined>(post.image);
+  const [editVideo, setEditVideo] = useState<string | undefined>(post.video);
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editingCommentText, setEditingCommentText] = useState("");
+  const editImageInput = useRef<HTMLInputElement>(null);
+  const editVideoInput = useRef<HTMLInputElement>(null);
 
   // Persistent saved state — backed by `savedPostsByUser` in the store.
   const savedMap = useAppStore((s) => s.savedPostsByUser);
@@ -65,6 +81,46 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
     } catch {
       /* user cancelled */
     }
+  };
+
+  const handleEditImage = async (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please choose an image file");
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      toast.error("Image too large (max 4MB)");
+      return;
+    }
+    try {
+      const resized = await resizeImage(file, { maxWidth: 1200, aspect: 16 / 9 });
+      setEditImage(resized);
+      setEditVideo(undefined);
+      toast.success("Image ready");
+    } catch {
+      toast.error("Could not process image");
+    }
+  };
+
+  const handleEditVideo = (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("video/")) {
+      toast.error("Please choose a video file");
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      toast.error("Video too large (max 4MB)");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => toast.error("Could not read video");
+    reader.onload = () => {
+      setEditVideo(reader.result as string);
+      setEditImage(undefined);
+      toast.success("Video ready");
+    };
+    reader.readAsDataURL(file);
   };
 
   return (
@@ -104,7 +160,14 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setEditing(true)}>
+              <DropdownMenuItem
+                onClick={() => {
+                  setEditText(post.content);
+                  setEditImage(post.image);
+                  setEditVideo(post.video);
+                  setEditing(true);
+                }}
+              >
                 <Pencil className="mr-2 h-4 w-4" /> Edit
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -125,18 +188,97 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
         {editing ? (
           <div className="space-y-2">
             <Textarea value={editText} onChange={(e) => setEditText(e.target.value)} rows={3} />
+            {editImage && (
+              <div className="relative overflow-hidden rounded-xl border border-border bg-muted">
+                <div className="aspect-[16/9] w-full">
+                  <img src={editImage} alt="Edited post" className="h-full w-full object-cover" />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditImage(undefined)}
+                  className="absolute right-2 top-2 rounded-full bg-background/90 p-1.5 text-foreground shadow hover:bg-background"
+                  aria-label="Remove image"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+            {editVideo && (
+              <div className="relative overflow-hidden rounded-xl border border-border bg-black">
+                <div className="aspect-[16/9] w-full">
+                  <video src={editVideo} controls className="h-full w-full object-cover" />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditVideo(undefined)}
+                  className="absolute right-2 top-2 rounded-full bg-background/90 p-1.5 text-foreground shadow hover:bg-background"
+                  aria-label="Remove video"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+            <input
+              ref={editImageInput}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                handleEditImage(e.target.files?.[0]);
+                if (e.target) e.target.value = "";
+              }}
+            />
+            <input
+              ref={editVideoInput}
+              type="file"
+              accept="video/*"
+              className="hidden"
+              onChange={(e) => {
+                handleEditVideo(e.target.files?.[0]);
+                if (e.target) e.target.value = "";
+              }}
+            />
             <div className="flex gap-2">
               <Button
                 size="sm"
+                variant="outline"
+                type="button"
+                onClick={() => editImageInput.current?.click()}
+                className="gap-1.5"
+              >
+                <ImagePlus className="h-3.5 w-3.5" />
+                {editImage ? "Change image" : "Add image"}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                type="button"
+                onClick={() => editVideoInput.current?.click()}
+                className="gap-1.5"
+              >
+                <Video className="h-3.5 w-3.5" />
+                {editVideo ? "Change video" : "Add video"}
+              </Button>
+              <Button
+                size="sm"
                 onClick={() => {
-                  editPost(post.id, editText);
+                  editPost(post.id, { content: editText, image: editImage, video: editVideo });
                   setEditing(false);
                   toast.success("Post updated");
                 }}
               >
                 Save
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setEditText(post.content);
+                  setEditImage(post.image);
+                  setEditVideo(post.video);
+                  setEditing(false);
+                }}
+              >
                 Cancel
               </Button>
             </div>
@@ -171,7 +313,10 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
             variant="ghost"
             size="sm"
             onClick={() => toggleLike(post.id)}
-            className={cn("gap-2 rounded-full", liked && "bg-rose-500/10 text-rose-500 hover:bg-rose-500/15 hover:text-rose-500")}
+            className={cn(
+              "gap-2 rounded-full",
+              liked && "bg-rose-500/10 text-rose-500 hover:bg-rose-500/15 hover:text-rose-500",
+            )}
           >
             <Heart className={cn("h-4 w-4", liked && "fill-current")} />
             <span>{post.likedBy.length}</span>
@@ -185,12 +330,7 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
             <MessageCircle className="h-4 w-4" />
             <span>{comments.length}</span>
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleShare}
-            className="gap-2 rounded-full"
-          >
+          <Button variant="ghost" size="sm" onClick={handleShare} className="gap-2 rounded-full">
             <Share2 className="h-4 w-4" />
             <span>{post.shares}</span>
           </Button>
@@ -265,11 +405,7 @@ export function PostCard({ post, showCommunity = true }: { post: Post; showCommu
                         >
                           Save
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setEditingCommentId(null)}
-                        >
+                        <Button size="sm" variant="ghost" onClick={() => setEditingCommentId(null)}>
                           Cancel
                         </Button>
                       </div>

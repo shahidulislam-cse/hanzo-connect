@@ -25,6 +25,8 @@ import {
   type ChatMessage,
   type Comment,
   type Community,
+  type CommunityCoverFit,
+  type CommunityCoverPosition,
   type CommunityEvent,
   type Notification,
   type Post,
@@ -68,9 +70,7 @@ type Actions = {
   toggleTheme: () => void;
 
   // Profile
-  updateProfile: (
-    patch: Partial<Pick<User, "name" | "username" | "bio" | "avatar">>
-  ) => void;
+  updateProfile: (patch: Partial<Pick<User, "name" | "username" | "bio" | "avatar" | "coverImage">>) => void;
 
   // Saved posts
   toggleSavePost: (postId: string) => void;
@@ -92,11 +92,21 @@ type Actions = {
     coverImage?: string;
   }) => string;
   updateCommunityCover: (id: string, coverImage: string | undefined) => void;
+  updateCommunityIcon: (id: string, icon: string) => void;
+  updateCommunityCoverLayout: (
+    id: string,
+    patch: Partial<Pick<Community, "coverFit" | "coverPosition">>,
+  ) => void;
 
   // Posts
-  createPost: (data: { communityId: string; content: string; image?: string; video?: string }) => void;
+  createPost: (data: {
+    communityId: string;
+    content: string;
+    image?: string;
+    video?: string;
+  }) => void;
   sharePost: (id: string) => void;
-  editPost: (id: string, content: string) => void;
+  editPost: (id: string, patch: { content: string; image?: string; video?: string }) => void;
   deletePost: (id: string) => void;
   toggleLike: (postId: string) => void;
 
@@ -123,7 +133,11 @@ type Actions = {
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const slugify = (s: string) =>
-  s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  s
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 
 /** Pseudo-hash for stored passwords. Frontend-only — NOT real security. */
 const hashPw = (pw: string) => {
@@ -133,7 +147,10 @@ const hashPw = (pw: string) => {
 };
 
 const usernameFromEmail = (email: string) =>
-  email.split("@")[0]?.replace(/[^a-z0-9]/gi, "").toLowerCase() || `user${uid()}`;
+  email
+    .split("@")[0]
+    ?.replace(/[^a-z0-9]/gi, "")
+    .toLowerCase() || `user${uid()}`;
 
 const avatarSeed = (seed: string) =>
   `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(seed)}`;
@@ -161,7 +178,8 @@ export const useAppStore = create<State & Actions>()(
         const trimmedEmail = email.trim().toLowerCase();
         if (!name.trim()) return { ok: false, error: "Please enter your name." };
         if (!trimmedEmail.includes("@")) return { ok: false, error: "Enter a valid email." };
-        if (password.length < 6) return { ok: false, error: "Password must be at least 6 characters." };
+        if (password.length < 6)
+          return { ok: false, error: "Password must be at least 6 characters." };
         const exists = get().users.some((u) => u.email?.toLowerCase() === trimmedEmail);
         if (exists) return { ok: false, error: "An account with this email already exists." };
 
@@ -224,12 +242,13 @@ export const useAppStore = create<State & Actions>()(
 
       resetPassword: (email, newPassword) => {
         const trimmedEmail = email.trim().toLowerCase();
-        if (newPassword.length < 6) return { ok: false, error: "Password must be at least 6 characters." };
+        if (newPassword.length < 6)
+          return { ok: false, error: "Password must be at least 6 characters." };
         const idx = get().users.findIndex((u) => u.email?.toLowerCase() === trimmedEmail);
         if (idx === -1) return { ok: false, error: "No account found for that email." };
         set((s) => ({
           users: s.users.map((u, i) =>
-            i === idx ? { ...u, passwordHash: hashPw(newPassword) } : u
+            i === idx ? { ...u, passwordHash: hashPw(newPassword) } : u,
           ),
         }));
         return { ok: true };
@@ -283,7 +302,7 @@ export const useAppStore = create<State & Actions>()(
                     roles: { ...c.roles, [me]: "member" },
                     pendingRequests: c.pendingRequests.filter((u) => u !== me),
                   }
-                : c
+                : c,
             ),
           }));
           return "joined";
@@ -292,7 +311,7 @@ export const useAppStore = create<State & Actions>()(
         if (community.pendingRequests.includes(me)) return "pending";
         set((s) => ({
           communities: s.communities.map((c) =>
-            c.id === id ? { ...c, pendingRequests: [...c.pendingRequests, me] } : c
+            c.id === id ? { ...c, pendingRequests: [...c.pendingRequests, me] } : c,
           ),
         }));
         return "pending";
@@ -308,7 +327,7 @@ export const useAppStore = create<State & Actions>()(
                   roles: { ...c.roles, [userId]: c.roles[userId] ?? "member" },
                   pendingRequests: c.pendingRequests.filter((u) => u !== userId),
                 }
-              : c
+              : c,
           ),
         })),
 
@@ -317,7 +336,7 @@ export const useAppStore = create<State & Actions>()(
           communities: s.communities.map((c) =>
             c.id === communityId
               ? { ...c, pendingRequests: c.pendingRequests.filter((u) => u !== userId) }
-              : c
+              : c,
           ),
         })),
 
@@ -337,7 +356,7 @@ export const useAppStore = create<State & Actions>()(
       setMemberRole: (communityId, userId, role) =>
         set((s) => ({
           communities: s.communities.map((c) =>
-            c.id === communityId ? { ...c, roles: { ...c.roles, [userId]: role } } : c
+            c.id === communityId ? { ...c, roles: { ...c.roles, [userId]: role } } : c,
           ),
         })),
 
@@ -354,6 +373,8 @@ export const useAppStore = create<State & Actions>()(
               icon: icon || "✨",
               cover: "linear-gradient(135deg, oklch(0.7 0.2 285), oklch(0.65 0.22 320))",
               coverImage,
+              coverFit: "cover",
+              coverPosition: "center",
               memberIds: [s.currentUserId],
               roles: { [s.currentUserId]: "owner" },
               pendingRequests: [],
@@ -368,7 +389,39 @@ export const useAppStore = create<State & Actions>()(
 
       updateCommunityCover: (id, coverImage) =>
         set((s) => ({
-          communities: s.communities.map((c) => (c.id === id ? { ...c, coverImage } : c)),
+          communities: s.communities.map((c) =>
+            c.id === id
+              ? {
+                  ...c,
+                  coverImage,
+                  ...(coverImage
+                    ? {}
+                    : {
+                        coverFit: "cover" as CommunityCoverFit,
+                        coverPosition: "center" as CommunityCoverPosition,
+                      }),
+                }
+              : c,
+          ),
+        })),
+
+      updateCommunityIcon: (id, icon) =>
+        set((s) => ({
+          communities: s.communities.map((c) =>
+            c.id === id ? { ...c, icon: icon.trim() || "✨" } : c,
+          ),
+        })),
+
+      updateCommunityCoverLayout: (id, patch) =>
+        set((s) => ({
+          communities: s.communities.map((c) =>
+            c.id === id
+              ? {
+                  ...c,
+                  ...patch,
+                }
+              : c,
+          ),
         })),
 
       // ---------- Posts ----------
@@ -393,8 +446,19 @@ export const useAppStore = create<State & Actions>()(
         set((s) => ({
           posts: s.posts.map((p) => (p.id === id ? { ...p, shares: p.shares + 1 } : p)),
         })),
-      editPost: (id, content) =>
-        set((s) => ({ posts: s.posts.map((p) => (p.id === id ? { ...p, content } : p)) })),
+      editPost: (id, patch) =>
+        set((s) => ({
+          posts: s.posts.map((p) =>
+            p.id === id
+              ? {
+                  ...p,
+                  content: patch.content,
+                  image: patch.image,
+                  video: patch.video,
+                }
+              : p,
+          ),
+        })),
       deletePost: (id) =>
         set((s) => ({
           posts: s.posts.filter((p) => p.id !== id),
@@ -424,8 +488,7 @@ export const useAppStore = create<State & Actions>()(
         })),
       editComment: (id, content) =>
         set((s) => ({ comments: s.comments.map((c) => (c.id === id ? { ...c, content } : c)) })),
-      deleteComment: (id) =>
-        set((s) => ({ comments: s.comments.filter((c) => c.id !== id) })),
+      deleteComment: (id) => set((s) => ({ comments: s.comments.filter((c) => c.id !== id) })),
 
       // ---------- Notifications ----------
       markAllNotificationsRead: () =>
@@ -462,8 +525,7 @@ export const useAppStore = create<State & Actions>()(
             };
           }),
         })),
-      deleteEvent: (id) =>
-        set((s) => ({ events: s.events.filter((e) => e.id !== id) })),
+      deleteEvent: (id) => set((s) => ({ events: s.events.filter((e) => e.id !== id) })),
 
       // ---------- Chat ----------
       sendChatMessage: (communityId, content) =>
@@ -498,8 +560,8 @@ export const useAppStore = create<State & Actions>()(
         chatMessages: s.chatMessages,
         savedPostsByUser: s.savedPostsByUser,
       }),
-    }
-  )
+    },
+  ),
 );
 
 /**
