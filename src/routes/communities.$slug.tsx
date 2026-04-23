@@ -146,20 +146,20 @@ function CommunityPage() {
       </div>
 
       <div className="mx-auto max-w-7xl px-4 lg:px-8">
-        {/* Header */}
-        <div className="-mt-12 flex flex-wrap items-end justify-between gap-4 pb-6">
-          <div className="flex items-end gap-4">
-            <div className="flex h-24 w-24 items-center justify-center rounded-2xl border-4 border-background bg-card text-4xl shadow-card">
+        {/* Header — icon overlaps the cover, title sits beside it with breathing room */}
+        <div className="-mt-14 flex flex-wrap items-end justify-between gap-4 pb-6 sm:-mt-16">
+          <div className="flex flex-wrap items-end gap-4 sm:gap-5">
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-4 border-background bg-card text-4xl shadow-card sm:h-28 sm:w-28">
               {community.icon}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
+            <div className="min-w-0 pb-1">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <h1 className="font-display text-2xl font-bold leading-tight tracking-tight md:text-3xl">
                   {community.name}
                 </h1>
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+                    "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium",
                     community.privacy === "private"
                       ? "bg-muted text-muted-foreground"
                       : "bg-success/15 text-success"
@@ -172,7 +172,7 @@ function CommunityPage() {
                   )}
                 </span>
               </div>
-              <p className="text-sm text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {community.memberIds.length} members
                 {myRole && (
                   <>
@@ -182,6 +182,7 @@ function CommunityPage() {
               </p>
             </div>
           </div>
+          <div className="ml-auto">
           {isMember ? (
             <LeaveCommunityDialog
               communityName={community.name}
@@ -202,6 +203,7 @@ function CommunityPage() {
               {community.privacy === "private" ? "Request to join" : "Join"}
             </Button>
           )}
+          </div>
         </div>
 
         {/* Tabs + sidebar */}

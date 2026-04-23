@@ -2,10 +2,11 @@
  * CreateEventDialog — modal form for hosting a new community event.
  * Project created by Shahidul Islam.
  */
-import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useRef, useState } from "react";
+import { ImagePlus, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/store/useAppStore";
+import { resizeImage } from "@/lib/imageResize";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,6 +36,19 @@ export function CreateEventDialog({ communityId }: { communityId: string }) {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [cover, setCover] = useState(COVERS[0]);
+  /** Optional uploaded cover image (data URL). Takes precedence over gradient. */
+  const [coverImage, setCoverImage] = useState<string | undefined>(undefined);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const handleCoverFile = async (file?: File) => {
+    if (!file) return;
+    try {
+      const resized = await resizeImage(file, { maxWidth: 1200, aspect: 16 / 9 });
+      setCoverImage(resized);
+    } catch {
+      toast.error("Could not process image");
+    }
+  };
 
   const submit = () => {
     if (!title.trim() || !date || !time) {
@@ -46,17 +60,23 @@ export function CreateEventDialog({ communityId }: { communityId: string }) {
       toast.error("Invalid date/time");
       return;
     }
+    // If user uploaded a photo, use it as a CSS background-image so EventCard
+    // (which renders `style={{ background: event.cover }}`) shows it correctly.
+    const finalCover = coverImage
+      ? `center / cover no-repeat url(${coverImage})`
+      : cover;
     create({
       communityId,
       title: title.trim(),
       description: description.trim(),
       location: location.trim() || "TBA",
       startsAt,
-      cover,
+      cover: finalCover,
     });
     toast.success("Event created 🎉");
     setOpen(false);
     setTitle(""); setDescription(""); setLocation(""); setDate(""); setTime("");
+    setCoverImage(undefined); setCover(COVERS[0]);
   };
 
   return (
@@ -73,19 +93,47 @@ export function CreateEventDialog({ communityId }: { communityId: string }) {
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label>Cover</Label>
-            <div className="flex gap-2">
-              {COVERS.map((c) => (
+            {coverImage ? (
+              <div className="relative h-28 overflow-hidden rounded-xl border border-border">
+                <img src={coverImage} alt="Cover preview" className="h-full w-full object-cover" />
                 <button
-                  key={c}
                   type="button"
-                  onClick={() => setCover(c)}
-                  className={`h-10 w-16 rounded-lg border-2 transition ${
-                    cover === c ? "border-primary scale-105" : "border-transparent"
-                  }`}
-                  style={{ background: c }}
-                />
-              ))}
-            </div>
+                  onClick={() => setCoverImage(undefined)}
+                  className="absolute right-2 top-2 rounded-full bg-background/90 p-1.5 text-foreground shadow hover:bg-background"
+                  aria-label="Remove cover image"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                {COVERS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setCover(c)}
+                    className={`h-10 w-16 rounded-lg border-2 transition ${
+                      cover === c ? "border-primary scale-105" : "border-transparent"
+                    }`}
+                    style={{ background: c }}
+                  />
+                ))}
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-dashed border-border px-3 text-xs font-medium text-muted-foreground transition hover:border-primary hover:text-primary"
+                >
+                  <ImagePlus className="h-3.5 w-3.5" /> Upload photo
+                </button>
+              </div>
+            )}
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handleCoverFile(e.target.files?.[0])}
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="ev-title">Title</Label>
